@@ -1,0 +1,2538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Swing Feedback — Sync &amp; Telemetry</title>
+<style>
+  :root {
+    --bg: #0b1018;
+    --panel: #131b29;
+    --card: #192336;
+    --plot: #080d14;
+    --border: #28354d;
+    --text: #eef3fb;
+    --muted: #93a4bd;
+    --ok: #36d37f;
+    --warn: #f7a623;
+    --yellow: #fde047;
+    --err: #fb606b;
+    --cyan: #38bdf8;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { overflow-x: hidden; }
+  .hidden { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+  .brand h1 { margin: 0; font-size: 16px; letter-spacing: 0.3px; }
+  .pill {
+    display: inline-block;
+    max-width: 100%;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: #1f2b40;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+    text-align: left;
+  }
+  .pill.ok { color: var(--ok); border-color: rgba(54,211,127,0.4); }
+  .pill.warn { color: var(--warn); border-color: rgba(247,166,35,0.4); }
+  .pill.err { color: var(--err); border-color: rgba(251,96,107,0.4); }
+  .pill.cyan { color: var(--cyan); border-color: rgba(56,189,248,0.4); }
+  .header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  .sync-wrap { position: relative; flex-shrink: 0; }
+  #btnSyncMenu { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  #btnSyncMenu .chev { display: inline-block; transition: transform 0.15s ease; }
+  #btnSyncMenu[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  .sync-popover {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    width: 310px;
+    max-width: calc(100vw - 20px);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    padding: 12px;
+    display: grid;
+    gap: 12px;
+    z-index: 50;
+  }
+  .menu-sec { display: grid; gap: 6px; }
+  .menu-lbl {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+  }
+  .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .menu-grid .span-2 { grid-column: 1 / -1; }
+  .menu-grid button { width: 100%; min-height: 38px; padding: 7px 10px; font-size: 12.5px; }
+  .menu-note {
+    font-size: 11.5px;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+    line-height: 1.35;
+  }
+  button, select {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 11px;
+    min-height: 36px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:hover:not(:disabled) { border-color: var(--cyan); }
+  button.primary { background: #124566; border-color: var(--cyan); color: #fff; }
+  button.danger { background: #3b1720; border-color: #7c2d3a; color: #fecdd3; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  main { max-width: 1260px; margin: 0 auto; padding: 12px 16px 32px; display: grid; gap: 12px; }
+  main > * { min-width: 0; }
+  .status-bar {
+    background: #122033;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--cyan);
+    min-width: 0;
+  }
+  #statusBarText { min-width: 0; overflow-wrap: anywhere; }
+  .status-bar.ok { color: var(--ok); border-color: rgba(54,211,127,0.4); }
+  .status-bar.err { color: var(--err); border-color: rgba(251,96,107,0.4); }
+  .status-bar button { min-height: 24px; padding: 2px 8px; font-size: 11px; }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    min-width: 0;
+  }
+  .kpi .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 2px; overflow-wrap: anywhere; }
+  .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+  .goal-panel {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    min-width: 0;
+  }
+  .goal-ring-wrap { width: 108px; height: 108px; flex-shrink: 0; }
+  #goalRingCanvas { width: 100%; height: 100%; display: block; }
+  .goal-info { min-width: 0; display: grid; gap: 3px; }
+  .goal-info .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+  .goal-info .headline { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+  .goal-info .sub { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .goal-config { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: flex-end; min-width: 0; }
+  .goal-config input {
+    width: 78px;
+    min-height: 34px;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .chal-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .mbar-list { display: grid; gap: 5px; }
+  .mbar-row { display: grid; grid-template-columns: minmax(0, 118px) 1fr auto; align-items: center; gap: 8px; font-size: 12px; }
+  .mbar-row > span, .mbar-row > strong { min-width: 0; overflow-wrap: anywhere; }
+  .mbar-track { height: 8px; background: var(--plot); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; min-width: 0; }
+  .mbar-fill { height: 100%; border-radius: 999px; }
+  @media (max-width: 760px) {
+    .goal-panel { grid-template-columns: auto 1fr; }
+    .goal-config { grid-column: 1 / -1; justify-content: flex-start; width: 100%; }
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .grid-2 > *, .panel, .insp-card { min-width: 0; }
+  @media (max-width: 920px) { .grid-2 { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .panel-head h2 { margin: 0; font-size: 14px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; max-width: 100%; }
+  .tab {
+    padding: 5px 10px;
+    min-height: 30px;
+    font-size: 12px;
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    max-width: 100%;
+  }
+  .tab.active { background: #143652; border-color: var(--cyan); color: var(--cyan); }
+  canvas.plot {
+    width: 100%;
+    background: var(--plot);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: block;
+    touch-action: manipulation;
+  }
+  .inspector-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  @media (max-width: 920px) { .inspector-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 350px) { .inspector-grid { grid-template-columns: 1fr; } }
+  .insp-card {
+    background: var(--plot);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    text-align: center;
+  }
+  .insp-card canvas { width: 100%; display: block; margin: 0 auto; }
+  .insp-card .title { font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 700; letter-spacing: 0.4px; overflow-wrap: anywhere; }
+  .insp-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 6px;
+    font-size: 12px;
+  }
+  .stat-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    min-width: 0;
+  }
+  .stat-chip span { display: block; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+  .stat-chip strong { display: block; font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; word-break: break-word; }
+  .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td {
+    padding: 9px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+  }
+  th { position: sticky; top: 0; background: var(--card); color: var(--muted); font-size: 11px; text-transform: uppercase; z-index: 1; }
+  tr { cursor: pointer; }
+  tr:hover { background: #192438; }
+  tr.selected { background: #15324e; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+  .muted { color: var(--muted); }
+  #logLine { font-family: ui-monospace, monospace; font-size: 12px; color: var(--cyan); overflow-wrap: anywhere; }
+
+  @media (max-width: 640px) {
+    header { padding: 8px 10px; gap: 8px; }
+    .header-controls { width: 100%; }
+    #daySelect { flex: 1 1 auto; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+    .sync-popover {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      top: auto;
+      width: auto;
+      max-width: none;
+    }
+    main { padding: 10px 10px 24px; gap: 10px; }
+    .goal-panel { padding: 10px; gap: 10px; }
+    .goal-ring-wrap { width: 86px; height: 86px; }
+    .goal-info .headline { font-size: 18px; }
+    .goal-info .sub { font-size: 12px; }
+    .goal-config input { flex: 1 1 70px; min-width: 64px; }
+    .goal-config #btnSaveGoal { flex: 1 1 100px; }
+    .kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .kpi-hero { grid-column: 1 / -1; }
+    .kpi .val { font-size: 20px; }
+    .panel { padding: 10px; }
+    .insp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .chal-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .chal-kpis > :nth-child(3) { grid-column: 1 / -1; }
+  }
+  @media (max-width: 520px) {
+    .mbar-row { grid-template-columns: 1fr auto; row-gap: 4px; gap: 4px 8px; }
+    .mbar-track { grid-column: 1 / -1; order: 3; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Swing Feedback</h1>
+    <span id="connPill" class="pill">Offline</span>
+    <span id="devicePill" class="pill">No device synced</span>
+  </div>
+  <div class="header-controls">
+    <select id="daySelect" aria-label="Session day"></select>
+    <div class="sync-wrap">
+      <button id="btnSyncMenu" class="primary" aria-expanded="false" aria-haspopup="true">Sync <span class="chev">▾</span></button>
+      <div id="syncMenuPanel" class="sync-popover hidden" role="menu">
+        <div class="menu-sec">
+          <div class="menu-lbl">Device Connection</div>
+          <div class="menu-grid">
+            <button id="btnBle" class="primary span-2">Connect Bluetooth</button>
+            <button id="btnUsb">Connect USB</button>
+            <button id="btnExitBle" disabled>Exit BLE Sync</button>
+            <button id="btnBridgeBle" class="hidden">Bridge: BLE (hci0)</button>
+            <button id="btnBridgeUsb" class="hidden">Bridge: USB</button>
+          </div>
+          <div id="envNotice" class="menu-note hidden"></div>
+        </div>
+        <div class="menu-sec">
+          <div class="menu-lbl">Swing Log</div>
+          <div class="menu-grid">
+            <button id="btnImportJson">Import Swing Log</button>
+            <button id="btnExportJson">Export Swing Log</button>
+            <button id="btnClearStick" class="danger" disabled>Clear Stick Log</button>
+            <button id="btnClearLocal" class="danger">Clear Local View</button>
+          </div>
+          <input id="fileImport" type="file" accept=".json" style="display:none">
+        </div>
+        <div id="logLine">Hold BtnA 3s on M5Stick to enter BLE Sync, or connect USB.</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="statusBar" class="status-bar hidden">
+    <span id="statusBarText"></span>
+    <button id="btnHideStatus" aria-label="Dismiss status">×</button>
+  </div>
+
+  <section class="goal-panel" aria-label="Daily Swing Goal">
+    <div class="goal-ring-wrap"><canvas id="goalRingCanvas" width="108" height="108"></canvas></div>
+    <div class="goal-info">
+      <div class="lbl">Daily Swing Goal</div>
+      <div class="headline" id="goalHeadline">0 / 100 cuts</div>
+      <div class="sub" id="goalSub">100 cuts to go · 0%</div>
+      <div class="sub" id="goalStickNote" style="font-size:11.5px"></div>
+    </div>
+    <div class="goal-config">
+      <button class="tab" type="button" data-goal-preset="50">50</button>
+      <button class="tab" type="button" data-goal-preset="100">100</button>
+      <button class="tab" type="button" data-goal-preset="200">200</button>
+      <input id="goalInput" type="number" min="10" max="2000" step="5" value="100" aria-label="Daily cut goal">
+      <button id="btnSaveGoal" class="primary" type="button">Save Goal</button>
+    </div>
+  </section>
+
+  <section class="panel" id="inspectorPanel">
+    <div class="panel-head">
+      <h2 id="inspTitle">Latest Swing</h2>
+      <span id="inspBadge" class="pill">Select a swing</span>
+    </div>
+    <div class="inspector-grid">
+      <div class="insp-card"><div class="title">ROUNDNESS &amp; CAST</div><canvas id="roundCanvas" width="180" height="190"></canvas></div>
+      <div class="insp-card"><div class="title">FORCE vs DPS</div><canvas id="forceCanvas" width="180" height="190"></canvas></div>
+      <div class="insp-card"><div class="title">ARC &amp; PLANE</div><canvas id="arcCanvas" width="180" height="190"></canvas></div>
+      <div class="insp-card"><div class="title">EDGE PATH</div><canvas id="edgeCanvas" width="180" height="190"></canvas></div>
+    </div>
+    <div class="insp-stats" id="inspStats"></div>
+  </section>
+
+  <section class="kpis" aria-label="Session Overview KPIs">
+    <div class="kpi kpi-hero"><div class="lbl">Day Total Swings</div><div class="val" id="kpiDayCount">0</div><div class="sub" id="kpiDaySub">From stick daily counter</div></div>
+    <div class="kpi"><div class="lbl">Logged Details</div><div class="val" id="kpiLogged">0</div><div class="sub" id="kpiCleanSplit">0 clean / 0 warn / 0 drop</div></div>
+    <div class="kpi"><div class="lbl">Large &amp; Round</div><div class="val" id="kpiRoundPct">-</div><div class="sub" id="kpiRoundSplit">0 round / 0 low / 0 push</div></div>
+    <div class="kpi"><div class="lbl">Peak / Avg Cut</div><div class="val" id="kpiCut">-</div><div class="sub">deg/s</div></div>
+    <div class="kpi"><div class="lbl">Mean Edge Error</div><div class="val" id="kpiEdge">-</div><div class="sub">Signed avg alignment</div></div>
+    <div class="kpi"><div class="lbl">Avg Peak Force</div><div class="val" id="kpiForce">-</div><div class="sub">Centrifugal axial pull</div></div>
+  </section>
+
+  <section class="panel" aria-label="Session Trend">
+    <div class="panel-head">
+      <h2 id="trendTitle">Session Trend</h2>
+      <div class="tabs" id="trendRangeTabs" aria-label="Trend time range">
+        <button class="tab active" data-range="day">Day</button>
+        <button class="tab" data-range="7d">7D</button>
+        <button class="tab" data-range="30d">30D</button>
+        <button class="tab" data-range="all">All</button>
+      </div>
+    </div>
+    <div class="tabs" id="trendTabs" aria-label="Trend metric">
+      <button class="tab active" data-metric="top">Top Angle (°)</button>
+      <button class="tab" data-metric="rnd">Roundness (%)</button>
+      <button class="tab" data-metric="cut">Cut Speed (dps)</button>
+      <button class="tab" data-metric="force">Peak Force (g)</button>
+      <button class="tab" data-metric="edge">Edge Error (°)</button>
+      <button class="tab" data-metric="goal">Daily Goal</button>
+    </div>
+    <canvas id="trendCanvas" class="plot" width="680" height="240"></canvas>
+    <div id="trendHint" class="muted" style="font-size:12px">Higher = cleaner arc · Lower = deeper tip drop. Tap any point to inspect.</div>
+  </section>
+
+  <section class="grid-2 chal-grid">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>1-Minute Clean-Cut Challenge</h2>
+        <div class="tabs" id="chalStyleTabs" aria-label="Challenge style">
+          <button class="tab active" data-style="iaido">IAIDO</button>
+          <button class="tab" data-style="kendo">KENDO</button>
+        </div>
+      </div>
+      <div class="chal-kpis">
+        <div class="stat-chip"><span>Day Best 60s</span><strong id="chal1mDay">-</strong></div>
+        <div class="stat-chip"><span>Stick Best 1-Min</span><strong id="chal1mBest">-</strong></div>
+        <div class="stat-chip"><span>Window Faults</span><strong id="chal1mFaults">-</strong></div>
+      </div>
+      <div id="chal1mDetail" class="muted" style="font-size:12px">IAIDO: Top &gt;= 110°, no Drop, Back-Dip, Pause, Hands ↓/→ (yellow Warn counts).</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>10-Cut Consistency Challenge</h2>
+        <div class="tabs" id="consModeTabs" aria-label="10-cut window">
+          <button class="tab active" data-consmode="latest">Latest 10</button>
+          <button class="tab" data-consmode="best">Best 10</button>
+        </div>
+      </div>
+      <div class="chal-kpis">
+        <div class="stat-chip"><span>Consistency</span><strong id="consScore">-</strong></div>
+        <div class="stat-chip"><span>Stick Best 10-Cut</span><strong id="consStickBest">-</strong></div>
+        <div class="stat-chip"><span>Biggest Drift</span><strong id="consDrift">-</strong></div>
+      </div>
+      <div class="mbar-list" id="consBars"></div>
+      <canvas id="consCanvas" class="plot" width="520" height="145"></canvas>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Logged Swings</h2>
+      <div class="tabs" id="filterTabs">
+        <button class="tab active" data-filter="all">All</button>
+        <button class="tab" data-filter="round">Round</button>
+        <button class="tab" data-filter="low">Hands ↓</button>
+        <button class="tab" data-filter="push">Hands →</button>
+        <button class="tab" data-filter="pause">Pause</button>
+        <button class="tab" data-filter="back">Back-Dip</button>
+        <button class="tab" data-filter="warn">Warn (&gt;173°)</button>
+        <button class="tab" data-filter="drop">Drop (&gt;188°)</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Time</th><th>Status</th><th>Shape</th><th>Mode</th><th>Cut (dps)</th><th>Edge (°)</th>
+            <th>Force (g)</th><th>Top (°)</th><th>End (°)</th><th>Dir (°)</th>
+            <th>Sweep (°)</th><th>Dur (ms)</th>
+          </tr>
+        </thead>
+        <tbody id="swingTbody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+  const RX_UUID = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+  const TX_UUID = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+  const STORE_KEY = 'swing_feedback_store_v1';
+
+  const FLAG_DROP = 1;
+  const FLAG_WARN = 2;
+  const FLAG_HAS_UP = 4;
+  const FLAG_PAUSED = 8;
+  const FLAG_BACK_WINDUP = 16;
+
+  let store = loadStore();
+  let selectedDay = '';
+  let selectedKey = '';
+  let trendMetric = 'top';
+  let trendRange = 'day';
+  let statusFilter = 'all';
+  let consMode = 'latest';
+  let trendHitboxes = [];
+
+  // Active transport state (WebBT or WebSerial)
+  let ble = { device: null, rx: null, tx: null, buf: '', waitResolve: null, waitKind: '' };
+  let serial = { port: null, reader: null, writer: null, buf: '', waitResolve: null, waitKind: '' };
+  let bridgeAvailable = false;
+  let isSyncing = false;
+
+  const $ = (id) => document.getElementById(id);
+  const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+  ));
+
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            days: parsed.days || {},
+            swings: parsed.swings || {},
+            seqCursor: parsed.seqCursor || {},
+            lastDevice: parsed.lastDevice || null,
+            dailyGoal: clampGoal(parsed.dailyGoal ?? 100),
+            best1m: Number(parsed.best1m || 0),
+            best10c: Number(parsed.best10c || 0),
+            chalStyle: parsed.chalStyle === 'kendo' ? 'kendo' : 'iaido',
+          };
+        }
+      }
+    } catch (_) {}
+    return {
+      days: {}, swings: {}, seqCursor: {}, lastDevice: null,
+      dailyGoal: 100, best1m: 0, best10c: 0, chalStyle: 'iaido',
+    };
+  }
+
+  function clampGoal(v) {
+    const n = Math.round(Number(v) || 100);
+    return Math.max(10, Math.min(2000, n));
+  }
+
+  function saveStore() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (_) {}
+  }
+
+  function localTodayKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}${m}${day}`;
+  }
+
+  function formatDayLabel(dayKey) {
+    const k = String(dayKey || '0');
+    if (k === '0' || k === '00000000' || k.length !== 8) return 'Unsynced Date';
+    return `${k.slice(0, 4)}-${k.slice(4, 6)}-${k.slice(6, 8)}`;
+  }
+
+  function formatTime(ts, seq) {
+    if (!ts || ts < 1704067200) return `seq #${seq}`;
+    const d = new Date(ts * 1000);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  function setStatus(text, level = '') {
+    $('logLine').textContent = text;
+    $('statusBarText').textContent = text;
+    const bar = $('statusBar');
+    bar.className = `status-bar${level ? ' ' + level : ''}`;
+    const pill = $('connPill');
+    if (level) {
+      pill.className = `pill ${level}`;
+    }
+  }
+
+  function ingestSyncPayload(header, timeAck, swings, endInfo) {
+    const board = (header && header.board) || (store.lastDevice && store.lastDevice.board) || 'S3';
+    const id = (header && header.id) || (store.lastDevice && store.lastDevice.id) || '0000';
+    const devKey = `${board}_${id}`;
+
+    const dayVal = String((endInfo && endInfo.day) || (header && header.day) || (timeAck && timeAck.day) || localTodayKey());
+    const dayCount = Number((endInfo && endInfo.day_count) ?? (header && header.day_count) ?? (timeAck && timeAck.day_count) ?? 0);
+
+    if (header) {
+      store.lastDevice = {
+        board, id,
+        bat: header.bat,
+        rtc: header.rtc,
+        next_seq: header.next_seq,
+        logged: header.logged,
+        goal: header.goal,
+        b1m: header.b1m,
+        b10c: header.b10c,
+        csty: header.csty,
+      };
+      if (header.b1m !== undefined) {
+        store.best1m = Math.max(Number(store.best1m || 0), Number(header.b1m || 0));
+      }
+      if (header.b10c !== undefined) {
+        store.best10c = Math.max(Number(store.best10c || 0), Number(header.b10c || 0));
+      }
+      if (header.csty !== undefined) {
+        store.chalStyle = Number(header.csty) ? 'kendo' : 'iaido';
+      }
+      if (store.seqCursor[devKey] && header.next_seq <= store.seqCursor[devKey]) {
+        store.seqCursor[devKey] = 0;
+      }
+    }
+
+    if (dayVal && dayVal !== '0') {
+      store.days[dayVal] = {
+        day: dayVal,
+        day_count: dayCount,
+        board,
+        id,
+        updated_at: Math.floor(Date.now() / 1000),
+      };
+    }
+
+    let maxSeq = store.seqCursor[devKey] || 0;
+    for (const s of (swings || [])) {
+      const sDay = String(s.day && Number(s.day) > 0 ? s.day : '0');
+      const key = `${devKey}_${s.boot}_${s.seq}`;
+      store.swings[key] = Object.assign({ _key: key, _board: board, _id: id, _day: sDay }, s);
+      if (s.seq > maxSeq) maxSeq = s.seq;
+    }
+    store.seqCursor[devKey] = maxSeq;
+    saveStore();
+
+    if (dayVal && dayVal !== '0') {
+      selectedDay = dayVal;
+    }
+    renderAll();
+  }
+
+  function parseSyncLine(line, ctx) {
+    if (!line.startsWith('@SYNC ')) return false;
+    const rest = line.slice(6);
+    const sp = rest.indexOf(' ');
+    if (sp <= 0) return false;
+    const kind = rest.slice(0, sp);
+    let obj = {};
+    try { obj = JSON.parse(rest.slice(sp + 1)); } catch (_) { return false; }
+
+    if (kind === 'H') ctx.header = obj;
+    else if (kind === 'T') ctx.timeAck = obj;
+    else if (kind === 'G') ctx.goalAck = obj;
+    else if (kind === 'S') ctx.swings.push(obj);
+    else if (kind === 'END') ctx.endInfo = obj;
+    else if (kind === 'C') ctx.clearInfo = obj;
+
+    if (ctx.waitResolve && ctx.waitKind === kind) {
+      const res = ctx.waitResolve;
+      ctx.waitResolve = null;
+      ctx.waitKind = '';
+      res(obj);
+    }
+    return true;
+  }
+
+  function setSyncBusy(busy) {
+    isSyncing = Boolean(busy);
+    refreshConnectionUi();
+  }
+
+  function refreshConnectionUi() {
+    const btOn = Boolean(ble.device && ble.device.gatt && ble.device.gatt.connected);
+    const usbOn = Boolean(serial.port);
+    $('btnBle').disabled = isSyncing;
+    $('btnUsb').disabled = isSyncing;
+    $('btnBridgeBle').disabled = isSyncing;
+    $('btnBridgeUsb').disabled = isSyncing;
+    $('btnClearStick').disabled = isSyncing || !(btOn || usbOn || bridgeAvailable);
+    $('btnExitBle').disabled = isSyncing || !btOn;
+    const pill = $('connPill');
+    if (btOn) {
+      pill.textContent = `BLE: ${ble.device.name || 'Connected'}`;
+      pill.className = 'pill ok';
+    } else if (usbOn) {
+      pill.textContent = 'USB Serial';
+      pill.className = 'pill ok';
+    } else if (bridgeAvailable) {
+      pill.textContent = 'Bridge Ready';
+      pill.className = 'pill cyan';
+    } else {
+      pill.textContent = 'Offline';
+      pill.className = 'pill';
+    }
+  }
+
+  function checkEnvironmentCapabilities() {
+    const notices = [];
+    if (!window.isSecureContext) {
+      notices.push('Web Bluetooth & Web Serial require HTTPS or localhost. On Linux, run tools/sync_host.py and open http://127.0.0.1:8000.');
+    } else {
+      if (!navigator.bluetooth) {
+        notices.push('Web Bluetooth is unavailable in this browser (supported in Android Chrome; use Bridge or USB on Linux).');
+      }
+      if (!navigator.serial) {
+        notices.push('Web Serial is unavailable in this browser (use Chrome/Edge or the Python Bridge).');
+      }
+    }
+    const el = $('envNotice');
+    if (notices.length) {
+      el.textContent = notices.join(' ');
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+    }
+  }
+
+  async function probeBridge() {
+    try {
+      const resp = await fetch('/api/status');
+      if (!resp.ok) return;
+      const st = await resp.json();
+      bridgeAvailable = true;
+      $('btnBridgeBle').classList.toggle('hidden', !st.ble_available);
+      $('btnBridgeUsb').classList.toggle('hidden', !st.serial_port);
+      if (st.serial_port) {
+        $('btnBridgeUsb').title = st.serial_port;
+      }
+      refreshConnectionUi();
+    } catch (_) {
+      bridgeAvailable = false;
+    }
+  }
+
+  // ---- Web Bluetooth ----
+  async function bleSend(cmd, expectKind, timeoutMs = 8000) {
+    const enc = new TextEncoder().encode(cmd + '\n');
+    const p = expectKind
+      ? new Promise((resolve, reject) => {
+          ble.waitKind = expectKind;
+          ble.waitResolve = resolve;
+          setTimeout(() => {
+            if (ble.waitResolve === resolve) {
+              ble.waitResolve = null;
+              reject(new Error(`Timeout waiting for @SYNC ${expectKind}`));
+            }
+          }, timeoutMs);
+        })
+      : Promise.resolve(null);
+    if (ble.rx.properties && ble.rx.properties.writeWithoutResponse) {
+      await ble.rx.writeValueWithoutResponse(enc);
+    } else {
+      await ble.rx.writeValue(enc);
+    }
+    return p;
+  }
+
+  async function connectAndSyncBle() {
+    if (isSyncing) return;
+    if (!navigator.bluetooth) {
+      setStatus('Web Bluetooth not supported here. Use Bridge BLE or USB.', 'err');
+      return;
+    }
+    setSyncBusy(true);
+    try {
+      setStatus('Scanning for SwingS3 / SwingCP...', 'cyan');
+      const device = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [SERVICE_UUID] }],
+      });
+      ble.device = device;
+      device.addEventListener('gattserverdisconnected', () => {
+        refreshConnectionUi();
+      });
+
+      setStatus(`Connecting to ${device.name || 'device'}...`, 'cyan');
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      ble.rx = await service.getCharacteristic(RX_UUID);
+      ble.tx = await service.getCharacteristic(TX_UUID);
+      ble.buf = '';
+      ble.header = null;
+      ble.timeAck = null;
+      ble.swings = [];
+      ble.endInfo = null;
+
+      const dec = new TextDecoder();
+      ble.tx.addEventListener('characteristicvaluechanged', (ev) => {
+        ble.buf += dec.decode(ev.target.value, { stream: true });
+        let idx;
+        while ((idx = ble.buf.indexOf('\n')) >= 0) {
+          const line = ble.buf.slice(0, idx).trim();
+          ble.buf = ble.buf.slice(idx + 1);
+          if (line) parseSyncLine(line, ble);
+        }
+      });
+      await ble.tx.startNotifications();
+      refreshConnectionUi();
+
+      const nowUnix = Math.floor(Date.now() / 1000);
+      const tzMin = -new Date().getTimezoneOffset();
+      await bleSend(`TIME ${nowUnix} ${tzMin}`, 'T', 5000);
+      await bleSend(`GOAL ${clampGoal(store.dailyGoal)}`, 'G', 4000);
+
+      const h = await bleSend('HELLO', 'H', 5000);
+      const devKey = `${h.board}_${h.id}`;
+      let afterSeq = store.seqCursor[devKey] || 0;
+      if (h.next_seq <= afterSeq) afterSeq = 0;
+
+      setStatus(`Syncing swings (${h.logged} logged)...`, 'cyan');
+      const endInfo = await bleSend(`SYNC ${afterSeq}`, 'END', 25000);
+      ingestSyncPayload(ble.header, ble.timeAck, ble.swings, endInfo);
+      setStatus(`BLE sync done: +${endInfo.sent} swings, Today=${endInfo.day_count}`, 'ok');
+    } catch (err) {
+      setStatus(`BLE error: ${err.message}`, 'err');
+    } finally {
+      setSyncBusy(false);
+    }
+  }
+
+  // ---- Web Serial ----
+  async function closeUsbSerial() {
+    const port = serial.port;
+    const reader = serial.reader;
+    const writer = serial.writer;
+    serial = { port: null, reader: null, writer: null, buf: '', waitResolve: null, waitKind: '' };
+    if (reader) {
+      try { await reader.cancel(); } catch (_) {}
+      try { reader.releaseLock(); } catch (_) {}
+    }
+    if (writer) {
+      try { writer.releaseLock(); } catch (_) {}
+    }
+    if (port) {
+      try { await port.close(); } catch (_) {}
+    }
+    refreshConnectionUi();
+  }
+
+  async function serialSend(cmd, expectKind, timeoutMs = 10000) {
+    const enc = new TextEncoder().encode(cmd + '\n');
+    const p = expectKind
+      ? new Promise((resolve, reject) => {
+          serial.waitKind = expectKind;
+          serial.waitResolve = resolve;
+          setTimeout(() => {
+            if (serial.waitResolve === resolve) {
+              serial.waitResolve = null;
+              reject(new Error(`Timeout waiting for @SYNC ${expectKind}`));
+            }
+          }, timeoutMs);
+        })
+      : Promise.resolve(null);
+    await serial.writer.write(enc);
+    return p;
+  }
+
+  async function connectAndSyncUsb() {
+    if (isSyncing) return;
+    if (!navigator.serial) {
+      setStatus('Web Serial not supported in this browser. Try Bridge USB.', 'err');
+      return;
+    }
+    setSyncBusy(true);
+    try {
+      if (!serial.port) {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (_) {}
+        serial.port = port;
+        serial.writer = port.writable.getWriter();
+        const reader = port.readable.getReader();
+        serial.reader = reader;
+        const dec = new TextDecoder();
+        (async () => {
+          try {
+            while (serial.port === port) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              serial.buf += dec.decode(value, { stream: true });
+              let idx;
+              while ((idx = serial.buf.indexOf('\n')) >= 0) {
+                const line = serial.buf.slice(0, idx).trim();
+                serial.buf = serial.buf.slice(idx + 1);
+                if (line) parseSyncLine(line, serial);
+              }
+            }
+          } catch (_) {
+          } finally {
+            if (serial.port === port) await closeUsbSerial();
+          }
+        })();
+      }
+      refreshConnectionUi();
+      serial.header = null;
+      serial.timeAck = null;
+      serial.swings = [];
+      serial.endInfo = null;
+
+      const nowUnix = Math.floor(Date.now() / 1000);
+      const tzMin = -new Date().getTimezoneOffset();
+      await serialSend(`SYNC_TIME ${nowUnix} ${tzMin}`, 'T', 5000);
+      await serialSend(`SYNC_GOAL ${clampGoal(store.dailyGoal)}`, 'G', 4000);
+      const h = await serialSend('SYNC_HELLO', 'H', 5000);
+      const devKey = `${h.board}_${h.id}`;
+      let afterSeq = store.seqCursor[devKey] || 0;
+      if (h.next_seq <= afterSeq) afterSeq = 0;
+
+      setStatus(`USB syncing (${h.logged} logged)...`, 'cyan');
+      const endInfo = await serialSend(`SYNC_DUMP ${afterSeq}`, 'END', 15000);
+      ingestSyncPayload(serial.header, serial.timeAck, serial.swings, endInfo);
+      setStatus(`USB sync done: +${endInfo.sent} swings, Today=${endInfo.day_count}`, 'ok');
+    } catch (err) {
+      setStatus(`USB error: ${err.message}`, 'err');
+      await closeUsbSerial();
+    } finally {
+      setSyncBusy(false);
+    }
+  }
+
+  // ---- Local Python Bridge ----
+  async function syncViaBridge(transport) {
+    if (isSyncing) return;
+    setSyncBusy(true);
+    try {
+      setStatus(`Bridge (${transport.toUpperCase()}) syncing...`, 'cyan');
+      let afterSeq = 0;
+      if (store.lastDevice) {
+        const devKey = `${store.lastDevice.board}_${store.lastDevice.id}`;
+        afterSeq = store.seqCursor[devKey] || 0;
+      }
+      const tzMin = -new Date().getTimezoneOffset();
+      const goalVal = clampGoal(store.dailyGoal);
+      const resp = await fetch(`/api/sync?transport=${encodeURIComponent(transport)}&after_seq=${afterSeq}&tz_min=${tzMin}&goal=${goalVal}`, {
+        method: 'POST',
+      });
+      const data = await resp.json();
+      if (!resp.ok || data.error) {
+        throw new Error(data.error || `HTTP ${resp.status}`);
+      }
+      ingestSyncPayload(data.header, data.time_ack, data.swings, data.end);
+      setStatus(`Bridge ${transport.toUpperCase()} synced +${data.end ? data.end.sent : (data.swings || []).length} swings, Today=${data.end ? data.end.day_count : '?'}`, 'ok');
+    } catch (err) {
+      setStatus(`Bridge sync error: ${err.message}`, 'err');
+    } finally {
+      setSyncBusy(false);
+    }
+  }
+
+  async function clearStickLog() {
+    if (isSyncing) return;
+    if (!confirm('Delete stored swing telemetry log on the M5Stick? (Today counter will be kept.)')) return;
+    setSyncBusy(true);
+    try {
+      if (ble.device && ble.device.gatt.connected) {
+        await bleSend('CLEAR', 'C', 5000);
+        setStatus('Stick log cleared via BLE.', 'ok');
+      } else if (serial.port) {
+        await serialSend('SYNC_CLEAR', 'C', 5000);
+        setStatus('Stick log cleared via USB.', 'ok');
+      } else if (bridgeAvailable) {
+        const tr = !$('btnBridgeBle').classList.contains('hidden') ? 'ble' : 'usb';
+        const resp = await fetch(`/api/clear?transport=${tr}`, { method: 'POST' });
+        const d = await resp.json();
+        if (!resp.ok || d.error) throw new Error(d.error || 'Clear failed');
+        setStatus(`Stick log cleared via Bridge (${tr}).`, 'ok');
+      }
+    } catch (err) {
+      setStatus(`Clear failed: ${err.message}`, 'err');
+    } finally {
+      setSyncBusy(false);
+    }
+  }
+
+  // ---- Analytics & Rendering ----
+  function getAvailableDays() {
+    const set = new Set(Object.keys(store.days));
+    for (const s of Object.values(store.swings)) {
+      set.add(s._day || '0');
+    }
+    const list = Array.from(set).sort((a, b) => Number(b) - Number(a));
+    if (list.length === 0) list.push(localTodayKey());
+    return list;
+  }
+
+  function getSwingsForDay(dayKey) {
+    return Object.values(store.swings)
+      .filter((s) => (s._day || '0') === dayKey)
+      .sort((a, b) => (a.seq - b.seq) || (a.ts - b.ts));
+  }
+
+  function archetypeMeta(s) {
+    if (s.arch === undefined || s.arch === null) {
+      return { tag: 'LEGACY LOG', cls: '', col: 'var(--muted)', hex: '#93a4bd', short: '-' };
+    }
+    switch (Number(s.arch)) {
+      case 0: return { tag: 'LARGE & ROUND', cls: 'ok', col: 'var(--ok)', hex: '#36d37f', short: 'ROUND' };
+      case 1: return { tag: 'HANDS LOWERED', cls: 'err', col: 'var(--err)', hex: '#fb606b', short: 'HANDS ↓' };
+      case 2: return { tag: 'HANDS PUSHED', cls: 'warn', col: 'var(--warn)', hex: '#f7a623', short: 'HANDS →' };
+      default: return { tag: 'SMALL CUT', cls: 'warn', col: 'var(--yellow)', hex: '#fde047', short: 'SMALL' };
+    }
+  }
+
+  function renderAll() {
+    const days = getAvailableDays();
+    if (!selectedDay || !days.includes(selectedDay)) {
+      selectedDay = days[0];
+    }
+
+    const sel = $('daySelect');
+    sel.innerHTML = '';
+    for (const d of days) {
+      const opt = document.createElement('option');
+      opt.value = d;
+      const meta = store.days[d];
+      opt.textContent = meta
+        ? `${formatDayLabel(d)} (Total: ${meta.day_count})`
+        : formatDayLabel(d);
+      if (d === selectedDay) opt.selected = true;
+      sel.appendChild(opt);
+    }
+
+    if (store.lastDevice) {
+      const ld = store.lastDevice;
+      $('devicePill').textContent = `M5Stick${ld.board}-${ld.id} • Bat ${ld.bat >= 0 ? ld.bat + '%' : '--'}`;
+    }
+
+    const swings = getSwingsForDay(selectedDay);
+    const dayMeta = store.days[selectedDay];
+    const dayTotal = dayMeta ? dayMeta.day_count : swings.length;
+
+    let clean = 0, warn = 0, drop = 0;
+    let peakCut = 0, sumCut = 0, sumEdge = 0, sumForce = 0;
+    let aRound = 0, aLow = 0, aPush = 0, aSmall = 0, aTotal = 0;
+    for (const s of swings) {
+      if (s.flags & FLAG_DROP) drop++;
+      else if (s.flags & FLAG_WARN) warn++;
+      else clean++;
+      if (s.arch !== undefined && s.arch !== null) {
+        aTotal++;
+        const a = Number(s.arch);
+        if (a === 0) aRound++;
+        else if (a === 1) aLow++;
+        else if (a === 2) aPush++;
+        else aSmall++;
+      }
+      if (s.cut > peakCut) peakCut = s.cut;
+      sumCut += Number(s.cut || 0);
+      sumEdge += Number(s.edge || 0);
+      sumForce += Number(s.fg || 0);
+    }
+
+    $('kpiDayCount').textContent = String(dayTotal);
+    $('kpiDaySub').textContent = dayMeta ? `Synced ${formatDayLabel(selectedDay)}` : 'Local view';
+    $('kpiLogged').textContent = String(swings.length);
+    $('kpiCleanSplit').textContent = `${clean} clean / ${warn} warn / ${drop} drop`;
+    $('kpiRoundPct').textContent = aTotal ? `${Math.round((100 * aRound) / aTotal)}%` : '-';
+    $('kpiRoundSplit').textContent = aTotal
+      ? `${aRound} round / ${aLow} low / ${aPush} push${aSmall ? ' / ' + aSmall + ' small' : ''}`
+      : 'Sync v3 firmware for kinematics';
+    $('kpiCut').textContent = swings.length ? `${peakCut} / ${Math.round(sumCut / swings.length)}` : '-';
+    $('kpiEdge').textContent = swings.length ? `${(sumEdge / swings.length).toFixed(1)}°` : '-';
+    $('kpiForce').textContent = swings.length ? `${(sumForce / swings.length).toFixed(1)} g` : '-';
+
+    const filtered = swings.filter((s) => {
+      if (statusFilter === 'round') return Number(s.arch) === 0;
+      if (statusFilter === 'low') return Number(s.arch) === 1;
+      if (statusFilter === 'push') return Number(s.arch) === 2;
+      if (statusFilter === 'pause') return Boolean(s.flags & FLAG_PAUSED);
+      if (statusFilter === 'back') return Boolean(s.flags & FLAG_PAUSED) && (Boolean(s.flags & FLAG_BACK_WINDUP) || Number(s.bw || 0) >= 6);
+      if (statusFilter === 'warn') return (s.flags & FLAG_WARN) && !(s.flags & FLAG_DROP);
+      if (statusFilter === 'drop') return Boolean(s.flags & FLAG_DROP);
+      return true;
+    });
+
+    if (!selectedKey || !filtered.some((s) => s._key === selectedKey)) {
+      selectedKey = filtered.length ? filtered[filtered.length - 1]._key : '';
+    }
+
+    renderTable(filtered);
+    renderGoalPanel(dayTotal);
+    renderTrend(swings);
+    const activeSwing = swings.find((s) => s._key === selectedKey) || null;
+    renderInspector(activeSwing);
+    renderChallenges(swings);
+  }
+
+  function renderTable(list) {
+    const tbody = $('swingTbody');
+    tbody.innerHTML = '';
+    if (!list.length) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td colspan="13" class="muted" style="text-align:center;padding:18px">No swings match the selected filter.</td>';
+      tbody.appendChild(tr);
+      return;
+    }
+    const rows = [...list].reverse();
+    for (const s of rows) {
+      const isDrop = Boolean(s.flags & FLAG_DROP);
+      const isWarn = !isDrop && Boolean(s.flags & FLAG_WARN);
+      const isPaused = Boolean(s.flags & FLAG_PAUSED);
+      const bw = Number(s.bw || 0);
+      const hasBack = isPaused && (Boolean(s.flags & FLAG_BACK_WINDUP) || bw >= 6);
+      const col = isDrop ? 'var(--err)' : (isWarn ? 'var(--yellow)' : 'var(--ok)');
+      const label = isDrop ? 'DROP' : (isWarn ? 'WARN' : 'OK');
+      const am = archetypeMeta(s);
+      const modeCol = hasBack ? 'var(--err)' : (isPaused ? 'var(--cyan)' : 'var(--muted)');
+      const modeText = hasBack ? `Back +${Math.round(bw)}°` : (isPaused ? 'Pause' : '1-Mot');
+      const tr = document.createElement('tr');
+      if (s._key === selectedKey) tr.className = 'selected';
+      tr.innerHTML = `
+        <td>${escHtml(s.seq)}</td>
+        <td>${escHtml(formatTime(s.ts, s.seq))}</td>
+        <td><span class="dot" style="background:${col}"></span>${label}</td>
+        <td style="color:${am.col};font-weight:600">${escHtml(am.short)}</td>
+        <td style="color:${modeCol};font-weight:600">${escHtml(modeText)}</td>
+        <td>${escHtml(s.cut)}</td>
+        <td>${Number(s.edge || 0).toFixed(1)}</td>
+        <td>${Number(s.fg || 0).toFixed(1)}</td>
+        <td style="color:${col}">${Number(s.top || 0).toFixed(0)}</td>
+        <td>${Number(s.end || 0).toFixed(0)}</td>
+        <td>${Number(s.dir || 0).toFixed(0)}</td>
+        <td>${Number(s.sweep || 0).toFixed(0)}</td>
+        <td>${escHtml(s.dur)}</td>`;
+      tr.addEventListener('click', () => {
+        selectedKey = s._key;
+        renderAll();
+      });
+      tbody.appendChild(tr);
+    }
+  }
+
+  function setupHiDpiCanvas(canvas, cssW, cssH, logicalW = cssW, logicalH = cssH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = Math.max(1, Math.round(cssW * dpr));
+    canvas.height = Math.max(1, Math.round(cssH * dpr));
+    canvas.style.height = `${cssH}px`;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform((dpr * cssW) / logicalW, 0, 0, (dpr * cssH) / logicalH, 0, 0);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    return ctx;
+  }
+
+  function strokeColoredPolyline(ctx, pts, colorFn, lineWidth) {
+    if (pts.length < 2) return;
+    ctx.lineWidth = lineWidth;
+    let runColor = colorFn(0, 1);
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+      const col = colorFn(i - 1, i);
+      if (col !== runColor) {
+        ctx.strokeStyle = runColor;
+        ctx.stroke();
+        runColor = col;
+        ctx.beginPath();
+        ctx.moveTo(pts[i - 1][0], pts[i - 1][1]);
+      }
+      ctx.lineTo(pts[i][0], pts[i][1]);
+    }
+    ctx.strokeStyle = runColor;
+    ctx.stroke();
+  }
+
+  function parseDayKeyUtc(dayKey) {
+    const k = String(dayKey || '');
+    if (!/^\d{8}$/.test(k) || k === '00000000') return null;
+    const y = Number(k.slice(0, 4));
+    const m = Number(k.slice(4, 6));
+    const d = Number(k.slice(6, 8));
+    if (y < 2000 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+    return Date.UTC(y, m - 1, d);
+  }
+
+  function formatShortDay(dayKey) {
+    const k = String(dayKey || '');
+    return /^\d{8}$/.test(k) ? `${k.slice(4, 6)}-${k.slice(6, 8)}` : k;
+  }
+
+  function metricValue(s, metric) {
+    if (metric === 'force') return Number(s.fg || 0);
+    if (metric === 'cut') return Number(s.cut || 0);
+    if (metric === 'edge') return Number(s.edge || 0);
+    if (metric === 'rnd') return Number(s.rnd ?? 0);
+    return Number(s.top || 0);
+  }
+
+  async function pushGoalToStick(goalVal) {
+    const goal = clampGoal(goalVal);
+    store.dailyGoal = goal;
+    saveStore();
+    renderAll();
+    try {
+      if (ble.device && ble.device.gatt && ble.device.gatt.connected && ble.rx) {
+        await bleSend(`GOAL ${goal}`, 'G', 4000);
+        setStatus(`Saved goal ${goal} to M5Stick via BLE.`, 'ok');
+      } else if (serial.port && serial.writer) {
+        await serialSend(`SYNC_GOAL ${goal}`, 'G', 4000);
+        setStatus(`Saved goal ${goal} to M5Stick via USB.`, 'ok');
+      } else if (bridgeAvailable) {
+        const tr = !$('btnBridgeBle').classList.contains('hidden') ? 'ble' : 'usb';
+        const resp = await fetch(`/api/goal?transport=${tr}&goal=${goal}`, { method: 'POST' });
+        const d = await resp.json();
+        if (!resp.ok || d.error) throw new Error(d.error || 'Goal sync failed');
+        setStatus(`Saved goal ${goal} to M5Stick via Bridge (${tr}).`, 'ok');
+      } else {
+        setStatus(`Daily goal set to ${goal} cuts (will push on next sync).`, 'ok');
+      }
+    } catch (err) {
+      setStatus(`Saved locally (${goal}); stick sync note: ${err.message}`, 'warn');
+    }
+  }
+
+  function getDailyGoalSeries(range) {
+    const anchorUtc = parseDayKeyUtc(selectedDay) ?? parseDayKeyUtc(localTodayKey());
+    const goal = clampGoal(store.dailyGoal);
+    const allDays = new Set(Object.keys(store.days));
+    const swingCounts = new Map();
+    for (const s of Object.values(store.swings)) {
+      const d = String(s._day || (s.day && Number(s.day) > 0 ? s.day : ''));
+      if (parseDayKeyUtc(d) !== null) {
+        allDays.add(d);
+        swingCounts.set(d, (swingCounts.get(d) || 0) + 1);
+      }
+    }
+    const keys = [];
+    for (const d of allDays) {
+      const dayUtc = parseDayKeyUtc(d);
+      if (dayUtc === null) continue;
+      if (range === '7d' || range === '30d') {
+        if (anchorUtc === null) continue;
+        const diffDays = Math.round((anchorUtc - dayUtc) / 86400000);
+        const span = range === '7d' ? 7 : 30;
+        if (diffDays < 0 || diffDays >= span) continue;
+      }
+      keys.push(d);
+    }
+    keys.sort((a, b) => a.localeCompare(b));
+    return keys.map((day) => {
+      const meta = store.days[day];
+      const count = meta ? Number(meta.day_count || 0) : (swingCounts.get(day) || 0);
+      return {
+        day,
+        count,
+        goal,
+        met: count >= goal,
+        exceeded: Math.max(0, count - goal),
+      };
+    });
+  }
+
+  function renderGoalPanel(dayTotal) {
+    const goal = clampGoal(store.dailyGoal);
+    const count = Math.max(0, Number(dayTotal || 0));
+    const pct = Math.round((count * 100) / goal);
+    const met = count >= goal;
+    const rem = Math.max(0, goal - count);
+    const over = Math.max(0, count - goal);
+
+    if ($('goalInput') && document.activeElement !== $('goalInput')) {
+      $('goalInput').value = String(goal);
+    }
+    document.querySelectorAll('#goalPreset, [data-goal-preset]').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.goalPreset) === goal);
+    });
+    $('goalHeadline').textContent = `${count} / ${goal} cuts`;
+    if (met) {
+      $('goalHeadline').style.color = 'var(--ok)';
+      $('goalSub').innerHTML = over > 0
+        ? `<strong style="color:var(--ok)">GOAL MET!</strong> · <strong style="color:var(--warn)">+${over} over goal</strong> (${pct}%)`
+        : `<strong style="color:var(--ok)">GOAL MET!</strong> · 100%`;
+    } else {
+      $('goalHeadline').style.color = 'var(--text)';
+      $('goalSub').textContent = `${rem} cuts to go · ${pct}%`;
+    }
+    const bestParts = [];
+    if (store.best1m > 0) bestParts.push(`1-Min Best: ${store.best1m} clean`);
+    if (store.best10c > 0) bestParts.push(`10-Cut Best: ${store.best10c}%`);
+    $('goalStickNote').textContent = bestParts.length ? `Stick Personal Bests — ${bestParts.join(' · ')}` : '';
+
+    const canvas = $('goalRingCanvas');
+    const sz = Math.max(72, Math.round(canvas.clientWidth || 108));
+    const ctx = setupHiDpiCanvas(canvas, sz, sz, 108, 108);
+    ctx.clearRect(0, 0, 108, 108);
+    const cx = 54, cy = 54, rMain = 42, rExtra = 32;
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = '#1f2b3f';
+    ctx.beginPath(); ctx.arc(cx, cy, rMain, 0, Math.PI * 2); ctx.stroke();
+
+    const startA = -Math.PI / 2;
+    const mainFrac = Math.min(1, count / goal);
+    if (mainFrac > 0) {
+      ctx.strokeStyle = met ? '#36d37f' : '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(cx, cy, rMain, startA, startA + mainFrac * Math.PI * 2);
+      ctx.stroke();
+    }
+    if (over > 0) {
+      const overFrac = Math.min(1, over / goal);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#f7a623';
+      ctx.beginPath();
+      ctx.arc(cx, cy, rExtra, startA, startA + overFrac * Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = met ? '#36d37f' : '#eef3fb';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(count), cx, cy + 2);
+    ctx.fillStyle = '#93a4bd';
+    ctx.font = '11px sans-serif';
+    ctx.fillText(`${pct}%`, cx, cy + 17);
+  }
+
+  function getDailyTrendSeries(range) {
+    const anchorUtc = parseDayKeyUtc(selectedDay) ?? parseDayKeyUtc(localTodayKey());
+    const byDay = new Map();
+    for (const s of Object.values(store.swings)) {
+      const day = String(s._day || (s.day && Number(s.day) > 0 ? s.day : ''));
+      const dayUtc = parseDayKeyUtc(day);
+      if (dayUtc === null) continue;
+      if (range === '7d' || range === '30d') {
+        if (anchorUtc === null) continue;
+        const diffDays = Math.round((anchorUtc - dayUtc) / 86400000);
+        const span = range === '7d' ? 7 : 30;
+        if (diffDays < 0 || diffDays >= span) continue;
+      }
+      if (!byDay.has(day)) byDay.set(day, []);
+      byDay.get(day).push(s);
+    }
+    const keys = Array.from(byDay.keys()).sort((a, b) => a.localeCompare(b));
+    return keys.map((day) => {
+      const swings = byDay.get(day);
+      const vals = swings.map((s) => metricValue(s, trendMetric));
+      let sum = 0, min = Infinity, max = -Infinity, dropCount = 0, warnCount = 0;
+      vals.forEach((v, idx) => {
+        sum += v;
+        if (v < min) min = v;
+        if (v > max) max = v;
+        const f = swings[idx].flags || 0;
+        if (f & FLAG_DROP) dropCount++;
+        else if (f & FLAG_WARN) warnCount++;
+      });
+      return {
+        day,
+        swings,
+        count: swings.length,
+        vals,
+        mean: sum / vals.length,
+        min,
+        max,
+        dropCount,
+        warnCount,
+      };
+    });
+  }
+
+  function renderTrend(daySwings) {
+    const titleMap = {
+      day: 'Session Trend',
+      '7d': 'Weekly Trend (7D)',
+      '30d': 'Monthly Trend (30D)',
+      all: 'All-Time Trend',
+    };
+    $('trendTitle').textContent = titleMap[trendRange] || titleMap.day;
+
+    const canvas = $('trendCanvas');
+    const cssW = Math.max(260, Math.round(canvas.clientWidth || 680));
+    const cssH = cssW < 500 ? Math.max(185, Math.round(cssW * 0.56)) : 240;
+    const ctx = setupHiDpiCanvas(canvas, cssW, cssH);
+    const W = cssW, H = cssH;
+    ctx.fillStyle = '#080d14';
+    ctx.fillRect(0, 0, W, H);
+    trendHitboxes = [];
+
+    const hints = {
+      top: 'Higher = cleaner arc · Lower = deeper tip drop. Tap any point to inspect.',
+      rnd: 'Higher = fuller cast with clean bell force (target >= 70%). Tap any point to inspect.',
+      cut: 'Higher = faster cut speed (deg/s). Tap any point to inspect.',
+      force: 'Higher = stronger centrifugal axial pull (g). Tap any point to inspect.',
+      edge: 'Closer to 0° = straighter blade alignment. Tap any point to inspect.',
+      goal: `Cumulative progress toward your ${clampGoal(store.dailyGoal)}-cut daily goal.`,
+    };
+    const goalTarget = clampGoal(store.dailyGoal);
+    const isMultiDay = trendRange !== 'day';
+
+    if (trendMetric === 'goal' && isMultiDay) {
+      const goalSeries = getDailyGoalSeries(trendRange);
+      if (!goalSeries.length) {
+        $('trendHint').textContent = 'No dated days in this time range.';
+        ctx.fillStyle = '#93a4bd';
+        ctx.font = '14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('No dated swings in this time range', W / 2, H / 2);
+        return;
+      }
+      const pad = { l: 42, r: 14, t: 18, b: 30 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+      const maxCount = Math.max(...goalSeries.map((d) => d.count));
+      const maxV = Math.max(goalTarget * 1.25, maxCount * 1.1, 20);
+      const mapY = (v) => pad.t + ph * (1 - v / (maxV || 1));
+
+      ctx.strokeStyle = '#1f2b3f'; ctx.lineWidth = 1;
+      ctx.fillStyle = '#93a4bd'; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
+      for (let g = 0; g <= 4; g++) {
+        const v = (g * maxV) / 4;
+        const y = mapY(v);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.fillText(String(Math.round(v)), pad.l - 6, y + 4);
+      }
+
+      const slotW = pw / goalSeries.length;
+      const barW = Math.max(8, Math.min(38, slotW * 0.62));
+      const maxLabels = Math.max(2, Math.floor(pw / 44));
+      const step = goalSeries.length > maxLabels ? Math.ceil(goalSeries.length / maxLabels) : 1;
+      const yBase = pad.t + ph;
+      const yGoal = mapY(goalTarget);
+
+      let metDays = 0, sumC = 0, curStreak = 0;
+      goalSeries.forEach((d, i) => {
+        if (d.met) { metDays++; curStreak++; } else { curStreak = 0; }
+        sumC += d.count;
+        const xCenter = pad.l + (i + 0.5) * slotW;
+        const bx = xCenter - barW / 2;
+        const yVal = mapY(d.count);
+
+        if (d.met) {
+          ctx.fillStyle = 'rgba(54, 211, 127, 0.85)';
+          ctx.fillRect(bx, yGoal, barW, Math.max(0, yBase - yGoal));
+          if (d.exceeded > 0) {
+            ctx.fillStyle = '#f7a623';
+            ctx.fillRect(bx, yVal, barW, Math.max(2, yGoal - yVal));
+          }
+        } else {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.8)';
+          ctx.fillRect(bx, yVal, barW, Math.max(0, yBase - yVal));
+        }
+
+        if (d.day === selectedDay) {
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(bx, yVal, barW, Math.max(1, yBase - yVal));
+        }
+
+        if (i === 0 || i === goalSeries.length - 1 || i % step === 0) {
+          ctx.fillStyle = '#93a4bd';
+          ctx.font = '10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(formatShortDay(d.day), xCenter, H - 8);
+        }
+        trendHitboxes.push({ type: 'day', x: xCenter, y: yVal, x0: bx, x1: bx + barW, day: d.day });
+      });
+
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = '#f7a623';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(pad.l, yGoal); ctx.lineTo(W - pad.r, yGoal); ctx.stroke();
+      ctx.fillStyle = '#f7a623';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Goal ${goalTarget}`, pad.l + 6, Math.max(pad.t + 10, yGoal - 4));
+      ctx.restore();
+
+      const avg = Math.round(sumC / goalSeries.length);
+      $('trendHint').textContent = `Green = met · Gold = over goal · ${metDays}/${goalSeries.length} days met · Latest streak: ${curStreak}d · Avg ${avg} cuts · Tap bar to inspect.`;
+      return;
+    }
+
+    const series = isMultiDay ? getDailyTrendSeries(trendRange) : null;
+    const activeList = isMultiDay ? series : (daySwings || []);
+
+    if (!activeList.length) {
+      $('trendHint').textContent = hints[trendMetric] || hints.top;
+      ctx.fillStyle = '#93a4bd';
+      ctx.font = '14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(isMultiDay ? 'No dated swings in this time range' : 'No swings recorded for this day yet', W / 2, H / 2);
+      return;
+    }
+
+    const pad = { l: 42, r: 14, t: 18, b: isMultiDay ? 30 : 24 };
+    const pw = W - pad.l - pad.r;
+    const ph = H - pad.t - pad.b;
+
+    const vals = isMultiDay
+      ? series.map((d) => d.mean)
+      : (trendMetric === 'goal'
+          ? daySwings.map((_, i) => i + 1)
+          : daySwings.map((s) => metricValue(s, trendMetric)));
+    const lo = isMultiDay ? Math.min(...series.map((d) => d.min)) : Math.min(...vals);
+    const hi = isMultiDay ? Math.max(...series.map((d) => d.max)) : Math.max(...vals);
+
+    let minV = 0, maxV = 210;
+    if (trendMetric === 'goal') {
+      minV = 0;
+      maxV = Math.max(goalTarget * 1.15, hi * 1.08, 10);
+    } else if (trendMetric === 'cut') {
+      minV = 0;
+      maxV = Math.max(1000, hi) * 1.1;
+    } else if (trendMetric === 'force') {
+      minV = 0;
+      maxV = Math.max(8, Math.ceil((hi * 1.12) / 2) * 2);
+    } else if (trendMetric === 'rnd') {
+      minV = 0;
+      maxV = 100;
+    } else if (trendMetric === 'edge') {
+      const m = Math.max(20, Math.abs(lo), Math.abs(hi));
+      minV = -m; maxV = m;
+    } else {
+      minV = Math.max(90, Math.min(140, Math.floor((lo - 10) / 10) * 10));
+      maxV = Math.max(205, Math.ceil((hi + 8) / 10) * 10);
+    }
+
+    // Invert top angle axis so smaller angles appear higher and deeper drops appear lower.
+    const mapY = (trendMetric === 'top')
+      ? (v) => pad.t + ph * ((v - minV) / (maxV - minV || 1))
+      : (v) => pad.t + ph * (1 - (v - minV) / (maxV - minV || 1));
+    const mapX = (i) => activeList.length === 1 ? pad.l + pw / 2 : pad.l + (i * pw) / (activeList.length - 1);
+
+    if (trendMetric === 'top') {
+      const yWarn = mapY(173);
+      const yDrop = mapY(188);
+      const yBot = pad.t + ph;
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.06)';
+      ctx.fillRect(pad.l, yWarn, pw, Math.max(0, yDrop - yWarn));
+      ctx.fillStyle = 'rgba(251, 96, 107, 0.09)';
+      ctx.fillRect(pad.l, yDrop, pw, Math.max(0, yBot - yDrop));
+    }
+
+    ctx.strokeStyle = '#1f2b3f';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#93a4bd';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'right';
+    for (let g = 0; g <= 4; g++) {
+      const v = minV + (g * (maxV - minV)) / 4;
+      const y = mapY(v);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+      let lbl;
+      if (trendMetric === 'cut' || trendMetric === 'goal') lbl = String(Math.round(v));
+      else if (trendMetric === 'force') lbl = `${Math.abs(v % 1) > 0.05 ? v.toFixed(1) : Math.round(v)}g`;
+      else if (trendMetric === 'rnd') lbl = `${Math.round(v)}%`;
+      else lbl = `${Math.round(v)}°`;
+      ctx.fillText(lbl, pad.l - 6, y + 4);
+    }
+
+    const drawDashLine = (val, col, label) => {
+      const y = mapY(val);
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = col;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.textAlign = 'left';
+      ctx.fillText(label, pad.l + 6, y - 4);
+      ctx.restore();
+    };
+    if (trendMetric === 'top') {
+      drawDashLine(173, '#fde047', '173° Warn');
+      drawDashLine(188, '#fb606b', '188° Drop');
+    } else if (trendMetric === 'rnd') {
+      drawDashLine(70, '#36d37f', '70% Round');
+    } else if (trendMetric === 'force') {
+      drawDashLine(6, '#36d37f', '6g');
+      if (maxV >= 12) drawDashLine(12, '#f7a623', '12g');
+    } else if (trendMetric === 'goal') {
+      drawDashLine(goalTarget, '#f7a623', `Goal ${goalTarget}`);
+    }
+
+    if (isMultiDay) {
+      const totalSwings = series.reduce((acc, d) => acc + d.count, 0);
+      $('trendHint').textContent = `Daily average (shaded min–max) · ${series.length} ${series.length === 1 ? 'day' : 'days'} / ${totalSwings} swings · Tap any day to inspect its swings.`;
+
+      // Shaded min-max spread ribbon across days
+      if (series.length >= 2) {
+        ctx.beginPath();
+        series.forEach((d, i) => {
+          const x = mapX(i), yMax = mapY(d.max);
+          if (i === 0) ctx.moveTo(x, yMax); else ctx.lineTo(x, yMax);
+        });
+        for (let i = series.length - 1; i >= 0; i--) {
+          ctx.lineTo(mapX(i), mapY(series[i].min));
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.fill();
+      }
+
+      // Vertical min-max whisker ticks for multi-swing days
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 2;
+      series.forEach((d, i) => {
+        if (d.count <= 1) return;
+        const x = mapX(i);
+        ctx.beginPath();
+        ctx.moveTo(x, mapY(d.min));
+        ctx.lineTo(x, mapY(d.max));
+        ctx.stroke();
+      });
+
+      // X-axis MM-DD date labels
+      const maxLabels = Math.max(2, Math.floor(pw / 44));
+      const step = series.length > maxLabels ? Math.ceil(series.length / maxLabels) : 1;
+      ctx.fillStyle = '#93a4bd';
+      ctx.font = '10px sans-serif';
+      series.forEach((d, i) => {
+        if (i === 0 || i === series.length - 1 || i % step === 0) {
+          const x = mapX(i);
+          ctx.textAlign = series.length > 1 && i === 0 ? 'left' : (series.length > 1 && i === series.length - 1 ? 'right' : 'center');
+          ctx.fillText(formatShortDay(d.day), x, H - 8);
+        }
+      });
+
+      // Daily mean line
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      series.forEach((d, i) => {
+        const x = mapX(i), y = mapY(d.mean);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Day nodes
+      series.forEach((d, i) => {
+        const x = mapX(i), y = mapY(d.mean);
+        let col = '#36d37f';
+        if (trendMetric === 'force') {
+          col = d.mean >= 12 ? '#f7a623' : (d.mean >= 6 ? '#36d37f' : '#38bdf8');
+        } else if (trendMetric === 'rnd') {
+          col = d.mean >= 70 ? '#36d37f' : '#f7a623';
+        } else if (trendMetric === 'top') {
+          col = d.mean > 188 ? '#fb606b' : (d.mean > 173 ? '#fde047' : '#36d37f');
+        } else if (trendMetric === 'edge') {
+          const ae = Math.abs(d.mean);
+          col = ae < 10 ? '#36d37f' : (ae < 20 ? '#f7a623' : '#fb606b');
+        } else {
+          col = '#38bdf8';
+        }
+        const sel = (d.day === selectedDay);
+        ctx.beginPath();
+        ctx.arc(x, y, sel ? 6 : 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+        if (sel) {
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        trendHitboxes.push({ type: 'day', x, y, day: d.day });
+      });
+      return;
+    }
+
+    $('trendHint').textContent = hints[trendMetric] || hints.top;
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    daySwings.forEach((s, i) => {
+      const x = mapX(i), y = mapY(vals[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    daySwings.forEach((s, i) => {
+      const x = mapX(i), y = mapY(vals[i]);
+      const isDrop = Boolean(s.flags & FLAG_DROP);
+      const isWarn = !isDrop && Boolean(s.flags & FLAG_WARN);
+      let col;
+      if (trendMetric === 'rnd') {
+        col = archetypeMeta(s).hex;
+      } else if (trendMetric === 'goal') {
+        col = vals[i] >= goalTarget ? '#f7a623' : '#36d37f';
+      } else if (trendMetric === 'force') {
+        col = vals[i] >= 12 ? '#f7a623' : (vals[i] >= 6 ? '#36d37f' : '#38bdf8');
+      } else {
+        col = isDrop ? '#fb606b' : (isWarn ? '#fde047' : '#36d37f');
+      }
+      const sel = (s._key === selectedKey);
+      ctx.beginPath();
+      ctx.arc(x, y, sel ? 6 : 4, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+      if (sel) {
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      trendHitboxes.push({ type: 'swing', x, y, key: s._key });
+    });
+  }
+
+  function evaluateCleanCutWeb(s, style) {
+    const f = Number(s.flags || 0);
+    if (f & FLAG_DROP) return 'drop';
+    if ((f & FLAG_PAUSED) && ((f & FLAG_BACK_WINDUP) || Number(s.bw || 0) >= 6)) return 'back';
+    if (f & FLAG_PAUSED) return 'pause';
+    if (style === 'iaido') {
+      if (Number(s.top || 0) < 110) return 'lowtop';
+      const a = Number(s.arch ?? 0);
+      if (a === 1) return 'low';
+      if (a === 2) return 'push';
+    }
+    return 'clean';
+  }
+
+  function scoreTenCutConsistency(cuts) {
+    if (!cuts || cuts.length < 2) return null;
+    const meanSd = (arr) => {
+      const n = arr.length;
+      const mean = arr.reduce((a, b) => a + b, 0) / n;
+      const vr = arr.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
+      return [mean, Math.sqrt(vr)];
+    };
+    const [mTop, sTop] = meanSd(cuts.map((c) => Number(c.top || 0)));
+    const [mCut, sCut] = meanSd(cuts.map((c) => Number(c.cut || 0)));
+    const [mFrc, sFrc] = meanSd(cuts.map((c) => Number(c.fg || 0)));
+    const [mEnd, sEnd] = meanSd(cuts.map((c) => Number(c.end || 0)));
+    const [mEdg, sEdg] = meanSd(cuts.map((c) => Number(c.edge || 0)));
+
+    const cvCut = mCut > 1 ? sCut / mCut : 0;
+    const cvFrc = mFrc > 0.1 ? sFrc / mFrc : 0;
+    const dims = [
+      { key: 'Top Angle', w: 0.25, r: sTop / 10, val: `${mTop.toFixed(0)}° ±${sTop.toFixed(1)}°` },
+      { key: 'End Angle', w: 0.25, r: sEnd / 8, val: `${mEnd.toFixed(0)}° ±${sEnd.toFixed(1)}°` },
+      { key: 'Edge Align', w: 0.20, r: sEdg / 6, val: `${mEdg.toFixed(1)}° ±${sEdg.toFixed(1)}°` },
+      { key: 'Cut Speed', w: 0.15, r: cvCut / 0.12, val: `${Math.round(mCut)} ±${(cvCut * 100).toFixed(0)}%` },
+      { key: 'Peak Force', w: 0.15, r: cvFrc / 0.15, val: `${mFrc.toFixed(1)}g ±${(cvFrc * 100).toFixed(0)}%` },
+    ];
+    let total = 0;
+    let worst = dims[0];
+    dims.forEach((d) => {
+      d.score = Math.max(0, Math.min(100, Math.round(100 * Math.exp(-0.5 * d.r * d.r))));
+      total += d.w * d.score;
+      if (d.score < worst.score) worst = d;
+    });
+    return { score: Math.max(0, Math.min(100, Math.round(total))), dims, worst, cuts };
+  }
+
+  function renderChallenges(daySwings) {
+    const style = store.chalStyle === 'kendo' ? 'kendo' : 'iaido';
+    $('chalStyleTabs').querySelectorAll('button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.style === style);
+    });
+    $('consModeTabs').querySelectorAll('button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.consmode === consMode);
+    });
+
+    $('chal1mBest').textContent = store.best1m > 0 ? `${store.best1m} cuts` : '-';
+    $('consStickBest').textContent = store.best10c > 0 ? `${store.best10c}%` : '-';
+
+    const list = (daySwings || []).slice().sort((a, b) => (a.ts - b.ts) || (a.seq - b.seq));
+    let bestWin = null;
+    const scoreWin = (win) => {
+      const counts = { clean: 0, drop: 0, back: 0, pause: 0, lowtop: 0, low: 0, push: 0, warns: 0 };
+      win.forEach((w) => {
+        const res = evaluateCleanCutWeb(w, style);
+        counts[res]++;
+        if (res === 'clean' && (Number(w.flags || 0) & FLAG_WARN)) counts.warns++;
+      });
+      return { clean: counts.clean, total: win.length, faults: win.length - counts.clean, counts };
+    };
+    if (list.length) {
+      const hasTs = list.every((s) => s.ts >= 1704067200);
+      if (hasTs) {
+        for (let i = 0; i < list.length; i++) {
+          const tEnd = list[i].ts + 60;
+          const win = [];
+          for (let j = i; j < list.length && list[j].ts <= tEnd; j++) win.push(list[j]);
+          const cand = scoreWin(win);
+          if (!bestWin || cand.clean > bestWin.clean || (cand.clean === bestWin.clean && cand.faults < bestWin.faults)) {
+            bestWin = cand;
+          }
+        }
+      } else {
+        bestWin = scoreWin(list);
+      }
+    }
+
+    const baseNote = style === 'iaido'
+      ? 'IAIDO: Top >= 110°, no Drop, Back-Dip, Pause, Hands ↓/→ (yellow Warn counts).'
+      : 'KENDO: Hands ↓/→ & <110° allowed · no Drop, Back-Dip, Pause (yellow Warn counts).';
+
+    if (bestWin) {
+      $('chal1mDay').textContent = `${bestWin.clean} / ${bestWin.total}`;
+      $('chal1mFaults').textContent = String(bestWin.faults);
+      const fc = bestWin.counts;
+      const parts = [];
+      if (fc.drop) parts.push(`${fc.drop} Drop`);
+      if (fc.back) parts.push(`${fc.back} Back`);
+      if (fc.pause) parts.push(`${fc.pause} Pause`);
+      if (fc.lowtop) parts.push(`${fc.lowtop} Top<110°`);
+      if (fc.low) parts.push(`${fc.low} Hands↓`);
+      if (fc.push) parts.push(`${fc.push} Hands→`);
+      const extra = [];
+      if (fc.warns) extra.push(`${fc.warns} Yellow Warn (valid)`);
+      if (parts.length) extra.push(`Faults: ${parts.join(', ')}`);
+      $('chal1mDetail').textContent = extra.length ? `${baseNote} ${extra.join(' · ')}.` : `${baseNote} Clean window!`;
+    } else {
+      $('chal1mDay').textContent = '-';
+      $('chal1mFaults').textContent = '-';
+      $('chal1mDetail').textContent = baseNote;
+    }
+
+    let bestCons = null;
+    if (list.length >= 2) {
+      if (list.length <= 10 || consMode === 'latest') {
+        bestCons = scoreTenCutConsistency(list.slice(-10));
+      } else {
+        for (let i = 0; i <= list.length - 10; i++) {
+          const cand = scoreTenCutConsistency(list.slice(i, i + 10));
+          if (!bestCons || cand.score > bestCons.score) bestCons = cand;
+        }
+      }
+    }
+
+    const ccEl = $('consCanvas');
+    const cssW = Math.max(240, Math.round(ccEl.clientWidth || 520));
+    const cc = setupHiDpiCanvas(ccEl, cssW, 145);
+    cc.fillStyle = '#080d14'; cc.fillRect(0, 0, cssW, 145);
+
+    if (!bestCons) {
+      $('consScore').textContent = '-';
+      $('consDrift').textContent = '-';
+      $('consBars').innerHTML = '';
+      cc.fillStyle = '#93a4bd'; cc.font = '12px sans-serif'; cc.textAlign = 'center';
+      cc.fillText('Need 2+ cuts on selected day for consistency overlay', cssW / 2, 76);
+      return;
+    }
+
+    $('consScore').textContent = `${bestCons.score}% (${bestCons.cuts.length} cuts)`;
+    $('consScore').style.color = bestCons.score >= 85 ? 'var(--ok)' : (bestCons.score >= 70 ? 'var(--cyan)' : 'var(--warn)');
+    $('consDrift').textContent = `${bestCons.worst.key}: ${bestCons.worst.val}`;
+
+    $('consBars').innerHTML = bestCons.dims.map((d) => {
+      const col = d.score >= 85 ? '#36d37f' : (d.score >= 70 ? '#38bdf8' : '#f7a623');
+      return `<div class="mbar-row"><span class="muted">${d.key} (${Math.round(d.w * 100)}%)</span><div class="mbar-track"><div class="mbar-fill" style="width:${d.score}%;background:${col}"></div></div><strong style="text-align:right">${d.val}</strong></div>`;
+    }).join('');
+
+    // Overlay force curves across the sampled cuts
+    const pad = { l: 10, r: 10, t: 16, b: 14 };
+    const pw = cssW - pad.l - pad.r;
+    const ph = 145 - pad.t - pad.b;
+    let maxFg = 8;
+    bestCons.cuts.forEach((c) => { maxFg = Math.max(maxFg, Number(c.fg || 0)); });
+    maxFg = Math.ceil(maxFg / 2) * 2;
+    cc.strokeStyle = '#1f2b3f'; cc.lineWidth = 1;
+    cc.beginPath(); cc.moveTo(pad.l, pad.t + ph); cc.lineTo(cssW - pad.r, pad.t + ph); cc.stroke();
+    bestCons.cuts.forEach((c, idx) => {
+      const ft = c.ft || [];
+      if (ft.length < 2) return;
+      const isLast = idx === bestCons.cuts.length - 1;
+      cc.strokeStyle = isLast ? '#36d37f' : 'rgba(56, 189, 248, 0.45)';
+      cc.lineWidth = isLast ? 2.2 : 1.3;
+      cc.beginPath();
+      ft.forEach((tg, i) => {
+        const x = pad.l + (i * pw) / (ft.length - 1);
+        const y = pad.t + ph * (1 - Math.min(1, (tg * 0.1) / maxFg));
+        if (i === 0) cc.moveTo(x, y); else cc.lineTo(x, y);
+      });
+      cc.stroke();
+    });
+    cc.fillStyle = '#93a4bd'; cc.font = '10px sans-serif'; cc.textAlign = 'left';
+    cc.fillText(`Force Curve Overlay (${bestCons.cuts.length} cuts · ${maxFg}g scale)`, pad.l, 11);
+  }
+
+  function renderInspector(s) {
+    const rcEl = $('roundCanvas');
+    const fcEl = $('forceCanvas');
+    const acEl = $('arcCanvas');
+    const ecEl = $('edgeCanvas');
+    const setupInsp = (el) => {
+      const w = Math.max(120, Math.round(el.clientWidth || 180));
+      const h = Math.round((w * 190) / 180);
+      return setupHiDpiCanvas(el, w, h, 180, 190);
+    };
+    const rc = setupInsp(rcEl);
+    const fc = setupInsp(fcEl);
+    const ac = setupInsp(acEl);
+    const ec = setupInsp(ecEl);
+    for (const ctx of [rc, fc, ac, ec]) {
+      ctx.fillStyle = '#080d14';
+      ctx.fillRect(0, 0, 180, 190);
+    }
+
+    if (!s) {
+      $('inspTitle').textContent = 'Latest Swing';
+      $('inspBadge').textContent = 'Select a swing';
+      $('inspBadge').className = 'pill';
+      $('inspStats').innerHTML = '';
+      return;
+    }
+
+    const isDrop = Boolean(s.flags & FLAG_DROP);
+    const isWarn = !isDrop && Boolean(s.flags & FLAG_WARN);
+    const isPaused = Boolean(s.flags & FLAG_PAUSED);
+    const pms = Number(s.pms || 0);
+    const bw = Number(s.bw || 0);
+    const hasBack = isPaused && (Boolean(s.flags & FLAG_BACK_WINDUP) || bw >= 6);
+    const am = archetypeMeta(s);
+    const daySwings = getSwingsForDay(selectedDay);
+    const isLatest = Boolean(daySwings.length && daySwings[daySwings.length - 1]._key === s._key);
+    $('inspTitle').textContent = `${isLatest ? 'Latest Swing' : 'Swing'} #${s.seq} (${formatTime(s.ts, s.seq)})`;
+    const badgeParts = [am.short !== '-' ? `${am.tag} ${s.rnd ?? ''}%` : 'LEGACY'];
+    if (hasBack) badgeParts.push(`BACK-DIP +${Math.round(bw)}°`);
+    else if (isPaused) badgeParts.push('PAUSE');
+    else badgeParts.push('1-MOTION');
+    if (isDrop) badgeParts.push('DROP');
+    else if (isWarn) badgeParts.push('WARN');
+    $('inspBadge').textContent = badgeParts.join(' • ');
+    $('inspBadge').className = `pill ${(isDrop || hasBack) ? 'err' : (am.cls || (isWarn ? 'warn' : 'ok'))}`;
+
+    // 0) ROUNDNESS & CAST (2D side-view Hand Path + Kissaki Tip Arc + Strobe Shafts + Pause/Back-Windup)
+    if (s.hf && s.hu && s.hf.length >= 2 && s.ca && s.ca.length >= 2) {
+      const hf = s.hf;
+      const hu = s.hu;
+      const ca = s.ca;
+      const L = 85;
+      const hPtsCm = [];
+      const tPtsCm = [];
+      let minX = 0, maxX = 0, minY = 0, maxY = 0;
+      for (let k = 0; k < hf.length; k++) {
+        const ci = Math.min(ca.length - 1, Math.round((k * (ca.length - 1)) / (hf.length - 1)));
+        const rad = (ca[ci] * Math.PI) / 180;
+        const hx = Number(hf[k]), hy = Number(hu[k]);
+        const tx = hx + L * Math.cos(rad), ty = hy + L * Math.sin(rad);
+        hPtsCm.push([hx, hy]);
+        tPtsCm.push([tx, ty]);
+        minX = Math.min(minX, hx, tx); maxX = Math.max(maxX, hx, tx);
+        minY = Math.min(minY, hy, ty); maxY = Math.max(maxY, hy, ty);
+      }
+
+      const peDeg = (s.pe !== undefined && s.pe !== null && Number(s.pe) > 0) ? Number(s.pe) : Number(ca[0]);
+      const backPeakDeg = peDeg + (hasBack ? bw : 0);
+      let pauseTipCm = null;
+      const backArcCm = [];
+      if (isPaused) {
+        const pRad = (peDeg * Math.PI) / 180;
+        pauseTipCm = [hPtsCm[0][0] + L * Math.cos(pRad), hPtsCm[0][1] + L * Math.sin(pRad)];
+        minX = Math.min(minX, pauseTipCm[0]); maxX = Math.max(maxX, pauseTipCm[0]);
+        minY = Math.min(minY, pauseTipCm[1]); maxY = Math.max(maxY, pauseTipCm[1]);
+        if (hasBack && backPeakDeg > peDeg + 1) {
+          for (let b = 0; b < 10; b++) {
+            const bDeg = peDeg + ((backPeakDeg - peDeg) * b) / 9;
+            const bRad = (bDeg * Math.PI) / 180;
+            const bx = hPtsCm[0][0] + L * Math.cos(bRad);
+            const by = hPtsCm[0][1] + L * Math.sin(bRad);
+            backArcCm.push([bx, by]);
+            minX = Math.min(minX, bx); maxX = Math.max(maxX, bx);
+            minY = Math.min(minY, by); maxY = Math.max(maxY, by);
+          }
+        }
+      }
+
+      const spanX = Math.max(45, maxX - minX);
+      const spanY = Math.max(45, maxY - minY);
+      const sc = Math.min(148 / spanX, 126 / spanY);
+      const midX = 0.5 * (minX + maxX), midY = 0.5 * (minY + maxY);
+      const mx = (x) => 90 + (x - midX) * sc;
+      const my = (y) => 96 - (y - midY) * sc;
+
+      // Origin marker
+      rc.strokeStyle = '#28354d'; rc.lineWidth = 1;
+      rc.beginPath(); rc.moveTo(mx(0) - 5, my(0)); rc.lineTo(mx(0) + 5, my(0));
+      rc.moveTo(mx(0), my(0) - 5); rc.lineTo(mx(0), my(0) + 5); rc.stroke();
+
+      // 5 Strobe shaft lines
+      for (const frac of [0, 0.25, 0.5, 0.75, 1]) {
+        const k = Math.min(hPtsCm.length - 1, Math.round(frac * (hPtsCm.length - 1)));
+        rc.strokeStyle = '#243147'; rc.lineWidth = 1.1;
+        rc.beginPath();
+        rc.moveTo(mx(hPtsCm[k][0]), my(hPtsCm[k][1]));
+        rc.lineTo(mx(tPtsCm[k][0]), my(tPtsCm[k][1]));
+        rc.stroke();
+      }
+
+      // Kamae pause reference shaft & post-pause backwards wind-up fault in RED
+      if (isPaused && pauseTipCm) {
+        const h0x = mx(hPtsCm[0][0]), h0y = my(hPtsCm[0][1]);
+        const pkx = mx(pauseTipCm[0]), pky = my(pauseTipCm[1]);
+        if (hasBack && backArcCm.length >= 2) {
+          const backPx = backArcCm.map(([bx, by]) => [mx(bx), my(by)]);
+          const lastBp = backPx[backPx.length - 1];
+          rc.fillStyle = 'rgba(251, 96, 107, 0.18)';
+          rc.beginPath();
+          rc.moveTo(h0x, h0y);
+          backPx.forEach(([bx, by]) => rc.lineTo(bx, by));
+          rc.closePath();
+          rc.fill();
+
+          rc.strokeStyle = 'rgba(251, 96, 107, 0.75)';
+          rc.lineWidth = 1.6;
+          rc.beginPath();
+          rc.moveTo(h0x, h0y);
+          rc.lineTo(lastBp[0], lastBp[1]);
+          rc.stroke();
+
+          strokeColoredPolyline(rc, backPx, () => '#fb606b', 3.2);
+
+          // Small directional arrowhead at backwards peak
+          const prevBp = backPx[backPx.length - 2];
+          const ang = Math.atan2(lastBp[1] - prevBp[1], lastBp[0] - prevBp[0]);
+          rc.fillStyle = '#fb606b';
+          rc.beginPath();
+          rc.moveTo(lastBp[0] + 2 * Math.cos(ang), lastBp[1] + 2 * Math.sin(ang));
+          rc.lineTo(lastBp[0] - 6 * Math.cos(ang - 0.55), lastBp[1] - 6 * Math.sin(ang - 0.55));
+          rc.lineTo(lastBp[0] - 6 * Math.cos(ang + 0.55), lastBp[1] - 6 * Math.sin(ang + 0.55));
+          rc.closePath();
+          rc.fill();
+        }
+
+        rc.save();
+        rc.setLineDash([4, 3]);
+        rc.strokeStyle = '#38bdf8';
+        rc.lineWidth = 1.5;
+        rc.beginPath();
+        rc.moveTo(h0x, h0y);
+        rc.lineTo(pkx, pky);
+        rc.stroke();
+        rc.restore();
+
+        // Crisp pause '||' marker at kamae hold tip
+        rc.fillStyle = '#080d14';
+        rc.beginPath(); rc.arc(pkx, pky, 5.2, 0, Math.PI * 2); rc.fill();
+        rc.strokeStyle = '#38bdf8'; rc.lineWidth = 1.4;
+        rc.beginPath(); rc.arc(pkx, pky, 5.2, 0, Math.PI * 2); rc.stroke();
+        rc.fillStyle = '#eef3fb';
+        rc.fillRect(pkx - 2.3, pky - 2.5, 1.5, 5);
+        rc.fillRect(pkx + 0.8, pky - 2.5, 1.5, 5);
+      }
+
+      // Kissaki Tip outer arc
+      const tPx = tPtsCm.map(([x, y]) => [mx(x), my(y)]);
+      const tipCol = Number(s.arch) === 0 ? '#36d37f' : '#f7a623';
+      strokeColoredPolyline(rc, tPx, () => tipCol, 2.2);
+
+      // Hand / tsuba path
+      const hPx = hPtsCm.map(([x, y]) => [mx(x), my(y)]);
+      const handCol = am.hex || '#38bdf8';
+      strokeColoredPolyline(rc, hPx, () => handCol, 3.0);
+      rc.fillStyle = '#fff';
+      rc.beginPath(); rc.arc(hPx[0][0], hPx[0][1], 2.8, 0, Math.PI * 2); rc.fill();
+
+      // Top-left training type + fault signal badge inside canvas
+      rc.font = hasBack ? 'bold 10px sans-serif' : '600 10px sans-serif';
+      rc.textAlign = 'left';
+      if (hasBack) {
+        rc.fillStyle = '#fb606b';
+        rc.fillText(`PAUSE ${(pms / 1000).toFixed(1)}s · BACK +${Math.round(bw)}°`, 8, 14);
+      } else if (isPaused) {
+        rc.fillStyle = '#38bdf8';
+        rc.fillText(`PAUSE ${(pms / 1000).toFixed(1)}s · OK`, 8, 14);
+      } else {
+        rc.fillStyle = '#93a4bd';
+        rc.fillText('1-MOTION', 8, 14);
+      }
+
+      rc.font = '10px sans-serif';
+      rc.fillStyle = handCol; rc.textAlign = 'left';
+      rc.fillText(am.short, 8, 178);
+      rc.fillStyle = '#93a4bd'; rc.textAlign = 'right';
+      rc.fillText(`R:${s.rad ?? '-'}cm · F0:${s.flat ?? '-'}%`, 172, 178);
+    } else {
+      rc.fillStyle = '#93a4bd'; rc.font = '11px sans-serif'; rc.textAlign = 'center';
+      rc.fillText('No v3 hand trace', 90, 95);
+    }
+
+    // 1) EDGE (batched by color with round caps/joins so there are no gaps at color boundaries)
+    const et = s.et || [];
+    ec.strokeStyle = '#28354d'; ec.lineWidth = 1;
+    ec.beginPath(); ec.moveTo(90, 8); ec.lineTo(90, 182); ec.stroke();
+    ec.setLineDash([3, 4]);
+    ec.beginPath(); ec.moveTo(54, 8); ec.lineTo(54, 182); ec.moveTo(126, 8); ec.lineTo(126, 182); ec.stroke();
+    ec.setLineDash([]);
+    if (et.length >= 2) {
+      const mapEx = (d) => 90 + Math.max(-30, Math.min(30, d)) * 2.4;
+      const pts = et.map((d, i) => [mapEx(d), 10 + (i * 170) / (et.length - 1)]);
+      strokeColoredPolyline(ec, pts, (i0, i1) => {
+        const mx = Math.max(Math.abs(et[i0]), Math.abs(et[i1]));
+        return mx < 10 ? '#36d37f' : (mx < 20 ? '#f7a623' : '#fb606b');
+      }, 3.2);
+      ec.fillStyle = '#38bdf8';
+      ec.beginPath(); ec.arc(pts[0][0], pts[0][1], 3.2, 0, Math.PI * 2); ec.fill();
+      ec.fillStyle = '#fff';
+      ec.beginPath(); ec.arc(pts[pts.length - 1][0], pts[pts.length - 1][1], 3.2, 0, Math.PI * 2); ec.fill();
+    }
+
+    // 2) FORCE vs DPS
+    const ft = s.ft || [];
+    const maxG = Number(s.fg) > 8 ? 16 : 8;
+    if (s.flat >= 25) {
+      const fw = Math.min(160, (160 * Number(s.flat)) / 100);
+      fc.fillStyle = Number(s.arch) === 1 ? 'rgba(251,96,107,0.14)' : 'rgba(247,166,35,0.14)';
+      fc.fillRect(10, 20, fw, 158);
+      fc.fillStyle = Number(s.arch) === 1 ? '#fb606b' : '#f7a623';
+      fc.font = '9.5px sans-serif'; fc.textAlign = 'left';
+      fc.fillText(`FLAT ${s.flat}%`, 12, 14);
+    }
+    fc.strokeStyle = '#28354d'; fc.lineWidth = 1;
+    fc.beginPath(); fc.moveTo(8, 178); fc.lineTo(172, 178); fc.stroke();
+    fc.setLineDash([3, 4]);
+    for (const f of [0.25, 0.5, 0.75]) {
+      const gy = 178 - f * 158;
+      fc.beginPath(); fc.moveTo(8, gy); fc.lineTo(172, gy); fc.stroke();
+    }
+    fc.setLineDash([]);
+    fc.fillStyle = '#93a4bd'; fc.font = '10px sans-serif'; fc.textAlign = 'right';
+    fc.fillText(`${maxG}g / ${s.cut}dps`, 172, 14);
+    if (s.ct && s.ct.length >= 2) {
+      const ct = s.ct;
+      const pkC = Math.max(100, Number(s.cut || 0), ...ct);
+      fc.save();
+      fc.setLineDash([4, 3]);
+      fc.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+      fc.lineWidth = 1.6;
+      fc.beginPath();
+      ct.forEach((c, i) => {
+        const cx = 10 + (i * 160) / (ct.length - 1);
+        const cy = 178 - Math.min(1, c / pkC) * 152;
+        if (i === 0) fc.moveTo(cx, cy); else fc.lineTo(cx, cy);
+      });
+      fc.stroke();
+      fc.restore();
+    }
+    if (ft.length >= 2) {
+      const mapFx = (i) => 10 + (i * 160) / (ft.length - 1);
+      const mapFy = (tg) => 178 - Math.min(1, (tg * 0.1) / maxG) * 158;
+      const pts = ft.map((tg, i) => [mapFx(i), mapFy(tg)]);
+
+      fc.beginPath();
+      fc.moveTo(pts[0][0], 178);
+      pts.forEach(([px, py]) => fc.lineTo(px, py));
+      fc.lineTo(pts[pts.length - 1][0], 178);
+      fc.closePath();
+      fc.fillStyle = 'rgba(56,189,248,0.18)';
+      fc.fill();
+
+      strokeColoredPolyline(fc, pts, (i0, i1) => {
+        const fg = Math.max(ft[i0], ft[i1]) * 0.1;
+        return fg >= 12 ? '#f7a623' : (fg >= 6 ? '#36d37f' : '#38bdf8');
+      }, 2.8);
+
+      let pkIdx = 0;
+      for (let i = 1; i < ft.length; i++) {
+        if (ft[i] >= ft[pkIdx]) pkIdx = i;
+      }
+      fc.fillStyle = '#fff';
+      fc.beginPath(); fc.arc(pts[pkIdx][0], pts[pkIdx][1], 2.8, 0, Math.PI * 2); fc.fill();
+    }
+
+    // 3) ARC & COMPASS
+    const cx = 90, cy = 116;
+    const rUp = 26, rCut = 36, rForceBase = 46, rForceSpan = 38;
+    const peakFg = ft.length ? Math.max(...ft) * 0.1 : Number(s.fg || 0);
+    const arcMaxG = Math.max(4, Math.ceil(peakFg / 2) * 2);
+    const polar = (deg, r) => [cx + r * Math.cos(deg * Math.PI / 180), cy - r * Math.sin(deg * Math.PI / 180)];
+
+    ac.strokeStyle = '#28354d'; ac.lineWidth = 1;
+    ac.beginPath(); ac.moveTo(6, cy); ac.lineTo(174, cy); ac.stroke();
+    ac.setLineDash([3, 4]);
+    ac.beginPath(); ac.moveTo(cx, 28); ac.lineTo(cx, cy); ac.stroke();
+    ac.setLineDash([]);
+
+    // Angle guides (45 / 90 / 135 deg) & 50% / 100% outer force reference rings
+    ac.save();
+    ac.strokeStyle = 'rgba(56, 75, 108, 0.45)';
+    ac.lineWidth = 0.9;
+    for (const deg of [45, 90, 135]) {
+      const [gx0, gy0] = polar(deg, rForceBase);
+      const [gx1, gy1] = polar(deg, rForceBase + rForceSpan);
+      ac.beginPath(); ac.moveTo(gx0, gy0); ac.lineTo(gx1, gy1); ac.stroke();
+    }
+    ac.strokeStyle = '#233047'; ac.lineWidth = 1;
+    ac.setLineDash([2, 4]);
+    ac.beginPath(); ac.arc(cx, cy, rForceBase + rForceSpan * 0.5, Math.PI, 0, false); ac.stroke();
+    ac.strokeStyle = '#334563';
+    ac.setLineDash([3, 4]);
+    ac.beginPath(); ac.arc(cx, cy, rForceBase + rForceSpan, Math.PI, 0, false); ac.stroke();
+    ac.restore();
+
+    ac.fillStyle = '#93a4bd';
+    ac.beginPath(); ac.arc(cx, cy, 2.5, 0, Math.PI * 2); ac.fill();
+
+    if ((s.flags & FLAG_HAS_UP) && (s.ua || []).length >= 2) {
+      const ua = s.ua;
+      const uPts = ua.map((d) => polar(d, rUp));
+      strokeColoredPolyline(ac, uPts, (_i0, i1) => {
+        return ua[i1] > 188 ? '#fb606b' : (ua[i1] > 173 ? '#fde047' : '#38bdf8');
+      }, 2.0);
+      const [tx, ty] = polar(s.top, rUp + 3);
+      ac.strokeStyle = isDrop ? '#fb606b' : (isWarn ? '#fde047' : '#93a4bd');
+      ac.lineWidth = 1.6;
+      ac.beginPath(); ac.moveTo(cx, cy); ac.lineTo(tx, ty); ac.stroke();
+    }
+    const ca = s.ca || [];
+    if (ca.length >= 2) {
+      const cPts = ca.map((d) => polar(d, rCut));
+      const bPts = ca.map((d) => polar(d, rForceBase));
+      let hasWrappedForce = false;
+      const fVals = [];
+      const fPts = [];
+      let pkIdx = 0;
+
+      if (ft.length >= 2) {
+        hasWrappedForce = true;
+        for (let i = 0; i < ca.length; i++) {
+          const fIdx = Math.round((i * (ft.length - 1)) / (ca.length - 1));
+          const fg = (Number(ft[fIdx]) || 0) * 0.1;
+          const rf = rForceBase + Math.min(1, Math.max(0, fg / arcMaxG)) * rForceSpan;
+          fVals.push(fg);
+          fPts.push(polar(ca[i], rf));
+          if (fg >= fVals[pkIdx]) pkIdx = i;
+        }
+        ac.beginPath();
+        bPts.forEach(([px, py], i) => {
+          if (i === 0) ac.moveTo(px, py); else ac.lineTo(px, py);
+        });
+        for (let i = fPts.length - 1; i >= 0; i--) ac.lineTo(fPts[i][0], fPts[i][1]);
+        ac.closePath();
+        ac.fillStyle = 'rgba(56,189,248,0.14)';
+        ac.fill();
+
+        ac.lineWidth = 1.1;
+        for (let i = 0; i < bPts.length; i++) {
+          const fg = fVals[i];
+          ac.strokeStyle = fg >= 12 ? 'rgba(247,166,35,0.42)' : (fg >= 6 ? 'rgba(54,211,127,0.38)' : 'rgba(56,189,248,0.35)');
+          ac.beginPath();
+          ac.moveTo(bPts[i][0], bPts[i][1]);
+          ac.lineTo(fPts[i][0], fPts[i][1]);
+          ac.stroke();
+        }
+
+        ac.strokeStyle = '#3c4e6b';
+        ac.lineWidth = 1.4;
+        ac.beginPath();
+        bPts.forEach(([px, py], i) => {
+          if (i === 0) ac.moveTo(px, py); else ac.lineTo(px, py);
+        });
+        ac.stroke();
+
+        ac.save();
+        ac.lineJoin = 'miter';
+        ac.miterLimit = 3;
+        strokeColoredPolyline(ac, fPts, (i0, i1) => {
+          const fg = Math.max(fVals[i0], fVals[i1]);
+          return fg >= 12 ? '#f7a623' : (fg >= 6 ? '#36d37f' : '#38bdf8');
+        }, 2.4);
+        ac.restore();
+      }
+
+      strokeColoredPolyline(ac, cPts, (i0, i1) => {
+        const d = Math.abs(ca[i1]) >= Math.abs(ca[i0]) ? ca[i1] : ca[i0];
+        return (d > 188 || d < -15) ? '#fb606b' : (d > 173 ? '#fde047' : '#36d37f');
+      }, 2.6);
+      const [ex, ey] = polar(s.end, rCut);
+      ac.strokeStyle = Math.abs(s.end) <= 12 ? '#36d37f' : (Math.abs(s.end) <= 25 ? '#f7a623' : '#fb606b');
+      ac.lineWidth = 2.4;
+      ac.beginPath(); ac.moveTo(cx, cy); ac.lineTo(ex, ey); ac.stroke();
+      ac.fillStyle = '#fff';
+      ac.beginPath(); ac.arc(ex, ey, 2.6, 0, Math.PI * 2); ac.fill();
+
+      if (hasWrappedForce) {
+        ac.strokeStyle = '#fff';
+        ac.lineWidth = 1.4;
+        ac.beginPath();
+        ac.moveTo(bPts[pkIdx][0], bPts[pkIdx][1]);
+        ac.lineTo(fPts[pkIdx][0], fPts[pkIdx][1]);
+        ac.stroke();
+        ac.fillStyle = fVals[pkIdx] >= 12 ? '#f7a623' : '#fff';
+        ac.beginPath();
+        ac.arc(fPts[pkIdx][0], fPts[pkIdx][1], 3.0, 0, Math.PI * 2);
+        ac.fill();
+        ac.fillStyle = '#93a4bd';
+        ac.font = '9.5px sans-serif';
+        ac.textAlign = 'center';
+        ac.fillText(`Peak ${fVals[pkIdx].toFixed(1)}g @ ${Math.round(ca[pkIdx])}° · ${arcMaxG}g ring`, cx, 182);
+      }
+    }
+    // Compass top-right
+    const kx = 158, ky = 22;
+    ac.strokeStyle = '#28354d'; ac.lineWidth = 1;
+    ac.beginPath(); ac.arc(kx, ky, 13, 0, Math.PI * 2); ac.stroke();
+    const pr = Number(s.dir || 0) * Math.PI / 180;
+    const dx = -11 * Math.sin(pr), dy = 11 * Math.cos(pr);
+    ac.strokeStyle = '#38bdf8'; ac.lineWidth = 2.2;
+    ac.beginPath(); ac.moveTo(kx - dx, ky - dy); ac.lineTo(kx + dx, ky + dy); ac.stroke();
+    ac.fillStyle = '#36d37f';
+    ac.beginPath(); ac.arc(kx + dx, ky + dy, 2.5, 0, Math.PI * 2); ac.fill();
+
+    const startTypeStr = hasBack
+      ? `Pause ${(pms / 1000).toFixed(1)}s (Back +${Math.round(bw)}°)`
+      : (isPaused ? `Pause ${(pms / 1000).toFixed(1)}s (OK)` : '1-Motion');
+    $('inspStats').innerHTML = [
+      ['Start Type', startTypeStr],
+      ['Roundness', s.rnd !== undefined ? `${s.rnd}% (${am.short})` : '-'],
+      ['Eff. Radius', s.rad !== undefined ? `${s.rad} cm (${s.rrat ?? '-'}%)` : '-'],
+      ['Flat Start', s.flat !== undefined ? `${s.flat}%` : '-'],
+      ['Cut Speed', `${s.cut} dps`],
+      ['Acc / Dec', `${s.acc} / ${s.dec}`],
+      ['Edge Avg', `${s.edge}°`],
+      ['Peak Force', `${s.fg} g (${s.fpct}%)`],
+      ['Start / Top / End', `${s.start}° / ${s.top}° / ${s.end}°`],
+    ].map(([k, v]) => `<div class="stat-chip"><span>${k}</span><strong>${v}</strong></div>`).join('');
+  }
+
+  // ---- Sync Menu & Events ----
+  function setSyncMenuOpen(open) {
+    $('syncMenuPanel').classList.toggle('hidden', !open);
+    $('btnSyncMenu').setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  $('btnSyncMenu').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = !$('syncMenuPanel').classList.contains('hidden');
+    setSyncMenuOpen(!isOpen);
+  });
+  $('syncMenuPanel').addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', () => setSyncMenuOpen(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setSyncMenuOpen(false);
+  });
+  $('btnHideStatus').addEventListener('click', () => $('statusBar').classList.add('hidden'));
+
+  $('btnBle').addEventListener('click', connectAndSyncBle);
+  $('btnUsb').addEventListener('click', connectAndSyncUsb);
+  $('btnBridgeBle').addEventListener('click', () => syncViaBridge('ble'));
+  $('btnBridgeUsb').addEventListener('click', () => syncViaBridge('usb'));
+  $('btnClearStick').addEventListener('click', clearStickLog);
+  $('btnExitBle').addEventListener('click', async () => {
+    try { if (ble.rx) await bleSend('EXIT', '', 1000); } catch (_) {}
+  });
+  $('daySelect').addEventListener('change', (e) => {
+    selectedDay = e.target.value;
+    selectedKey = '';
+    renderAll();
+  });
+  $('trendRangeTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-range]');
+    if (!btn) return;
+    trendRange = btn.dataset.range;
+    $('trendRangeTabs').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+    renderTrend(getSwingsForDay(selectedDay));
+  });
+  $('trendTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-metric]');
+    if (!btn) return;
+    trendMetric = btn.dataset.metric;
+    $('trendTabs').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+    renderTrend(getSwingsForDay(selectedDay));
+  });
+  $('filterTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-filter]');
+    if (!btn) return;
+    statusFilter = btn.dataset.filter;
+    $('filterTabs').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+    renderAll();
+  });
+  $('trendCanvas').addEventListener('click', (e) => {
+    const r = $('trendCanvas').getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    let best = null, bestD = 28 * 28;
+    for (const h of trendHitboxes) {
+      if (h.x0 !== undefined && x >= h.x0 - 4 && x <= h.x1 + 4) {
+        best = h;
+        break;
+      }
+      const d = (h.x - x) ** 2 + (h.y - y) ** 2;
+      if (d < bestD) { bestD = d; best = h; }
+    }
+    if (best) {
+      if (best.type === 'day') {
+        selectedDay = best.day;
+        selectedKey = '';
+      } else {
+        selectedKey = best.key;
+      }
+      renderAll();
+    }
+  });
+  let resizeRaf = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => {
+      const swings = getSwingsForDay(selectedDay);
+      const dayMeta = store.days[selectedDay];
+      const dayTotal = dayMeta ? dayMeta.day_count : swings.length;
+      renderGoalPanel(dayTotal);
+      renderTrend(swings);
+      renderInspector(swings.find((s) => s._key === selectedKey) || null);
+      renderChallenges(swings);
+    });
+  });
+  $('btnSaveGoal').addEventListener('click', () => {
+    pushGoalToStick($('goalInput').value);
+  });
+  document.querySelectorAll('[data-goal-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const v = clampGoal(btn.dataset.goalPreset);
+      $('goalInput').value = String(v);
+      pushGoalToStick(v);
+    });
+  });
+  $('chalStyleTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-style]');
+    if (!btn) return;
+    store.chalStyle = btn.dataset.style === 'kendo' ? 'kendo' : 'iaido';
+    saveStore();
+    renderChallenges(getSwingsForDay(selectedDay));
+  });
+  $('consModeTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-consmode]');
+    if (!btn) return;
+    consMode = btn.dataset.consmode === 'best' ? 'best' : 'latest';
+    renderChallenges(getSwingsForDay(selectedDay));
+  });
+  $('btnExportJson').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `swing_feedback_backup_${localTodayKey()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setSyncMenuOpen(false);
+  });
+  $('btnImportJson').addEventListener('click', () => $('fileImport').click());
+  $('fileImport').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const parsed = JSON.parse(await f.text());
+      const normalizeSwing = (raw, fallbackKey) => {
+        if (!raw || typeof raw !== 'object') return null;
+        const seq = Number(raw.seq || 0);
+        const boot = Number(raw.boot || 1);
+        const board = String(raw._board || 'S3');
+        const id = String(raw._id || '0000');
+        const day = String(raw._day || (raw.day && Number(raw.day) > 0 ? raw.day : localTodayKey()));
+        const key = String(raw._key || fallbackKey || `${board}_${id}_${boot}_${seq}`);
+        return Object.assign({}, raw, {
+          _key: key, _board: board, _id: id, _day: day,
+          seq, boot,
+          ts: Number(raw.ts || 0),
+          day: Number(raw.day || 0),
+          dur: Number(raw.dur || 0),
+          cut: Number(raw.cut || 0),
+          edge: Number(raw.edge || 0),
+          acc: Number(raw.acc || 0),
+          dec: Number(raw.dec || 0),
+          fg: Number(raw.fg || 0),
+          afg: Number(raw.afg || 0),
+          fpct: Number(raw.fpct || 0),
+          start: Number(raw.start || 0),
+          top: Number(raw.top || 0),
+          end: Number(raw.end || 0),
+          dir: Number(raw.dir || 0),
+          sweep: Number(raw.sweep || 0),
+          flags: Number(raw.flags || 0),
+          ...(raw.pms !== undefined ? { pms: Number(raw.pms || 0) } : {}),
+          ...(raw.pe !== undefined ? { pe: Number(raw.pe || 0) } : {}),
+          ...(raw.bw !== undefined ? { bw: Number(raw.bw || 0) } : {}),
+        });
+      };
+      if (Array.isArray(parsed)) {
+        parsed.forEach((item, idx) => {
+          const s = normalizeSwing(item, `IMP_${Date.now()}_${idx}`);
+          if (s) store.swings[s._key] = s;
+        });
+      } else if (parsed && typeof parsed === 'object') {
+        if (parsed.days && typeof parsed.days === 'object') {
+          Object.assign(store.days, parsed.days);
+        }
+        if (parsed.swings && typeof parsed.swings === 'object') {
+          for (const [k, item] of Object.entries(parsed.swings)) {
+            const s = normalizeSwing(item, k);
+            if (s) store.swings[s._key] = s;
+          }
+        }
+        if (parsed.seqCursor && typeof parsed.seqCursor === 'object') {
+          Object.assign(store.seqCursor, parsed.seqCursor);
+        }
+        if (parsed.lastDevice && typeof parsed.lastDevice === 'object') {
+          store.lastDevice = parsed.lastDevice;
+        }
+      }
+      saveStore();
+      renderAll();
+      setStatus(`Imported ${f.name}`, 'ok');
+      setSyncMenuOpen(false);
+    } catch (err) {
+      setStatus(`Import error: ${err.message}`, 'err');
+    }
+    e.target.value = '';
+  });
+  $('btnClearLocal').addEventListener('click', () => {
+    if (!confirm('Clear locally cached browser telemetry? (Stick flash is not touched.)')) return;
+    store = {
+      days: {}, swings: {}, seqCursor: {}, lastDevice: null,
+      dailyGoal: store.dailyGoal || 100, best1m: 0, best10c: 0, chalStyle: store.chalStyle || 'iaido',
+    };
+    selectedKey = '';
+    saveStore();
+    renderAll();
+    setStatus('Browser cache cleared.', '');
+    setSyncMenuOpen(false);
+  });
+  if (navigator.serial) {
+    navigator.serial.addEventListener('disconnect', (ev) => {
+      if (serial.port && ev.target === serial.port) {
+        closeUsbSerial();
+      }
+    });
+  }
+
+  checkEnvironmentCapabilities();
+  refreshConnectionUi();
+  probeBridge();
+  renderAll();
+})();
+</script>
+</body>
+</html>

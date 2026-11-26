@@ -28,12 +28,12 @@ show_excerpts: True
 # Build settings
 theme: minima
 
-#defaults:
-#  -
-#    scope:
-#      path: ""
-#    values:
-#      author: Senna van Hoek
+defaults:
+  - scope:
+      path: "tool"
+    values:
+      sitemap: false
+      noindex: true
 
 # Exclude from processing.
 # The following items will not be processed, by default.
