@@ -114,6 +114,19 @@ class CalendarRenderingTests(unittest.TestCase):
             assert.equal(current[0].rangeLabel, range);
           }}
         }}
+        const events = [
+          {{start_date: "2026-12-31", end_date: "2027-01-02", summary: "New year"}}
+        ];
+        const feed = buildFeedWeeks([2026, 2028], events, "en", "2027-01-01");
+        const current = feed.filter(w => w.isCurrent);
+        assert.equal(current.length, 1);
+        assert.equal(current[0].code, "2026 · W53");
+        assert.equal(current[0].rangeLabel, "28 Dec 26–3 Jan 27");
+        assert.equal(current[0].events.length, 1);
+        assert.equal(feed.filter(w => w.events.length).length, 1);
+        for (let i = 1; i < feed.length; i++) {{
+          assert.equal(feed[i].start, toIsoDate(addDaysUtc(parseIsoDate(feed[i - 1].start), 7)));
+        }}
         """
         subprocess.run(["node", "-e", script], check=True, capture_output=True, text=True)
 

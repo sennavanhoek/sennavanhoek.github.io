@@ -310,6 +310,9 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
       line-height: 1;
       font-variant-numeric: tabular-nums;
     }
+    .feed-years {
+      display: none;
+    }
     .title-sub {
       font-size: 11px;
       font-weight: 500;
@@ -342,6 +345,9 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
       grid-template-columns: repeat(13, minmax(0, 1fr));
       grid-template-rows: repeat(4, minmax(144px, 1fr));
       gap: 5px;
+    }
+    .weeks-feed {
+      display: none;
     }
     .week-card {
       display: flex;
@@ -461,6 +467,23 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
       body {
         padding: 10px;
       }
+      .toolbar-shell {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      .year-select {
+        display: none;
+      }
+      .title-year {
+        display: none;
+      }
+      .feed-years {
+        display: block;
+        font-size: 22px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
       .sheet {
         min-width: 0;
         padding: 14px;
@@ -469,7 +492,12 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
         flex-wrap: wrap;
       }
       .weeks-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        display: none;
+      }
+      .weeks-feed {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
       }
       .week-card {
         padding: 10px;
@@ -488,11 +516,6 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
       }
       .sync-status {
         overflow-wrap: anywhere;
-      }
-    }
-    @media screen and (max-width: 480px) {
-      .weeks-grid {
-        grid-template-columns: minmax(0, 1fr);
       }
     }
     @media print {
@@ -606,11 +629,13 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
       <header class="page-header">
         <div class="title-group">
           <h1 id="cal-year" class="title-year"></h1>
+          <h1 id="cal-feed-years" class="feed-years"></h1>
           <span id="cal-subtitle" class="title-sub"></span>
         </div>
         <div id="cal-legend" class="legend" aria-label="Category legend"></div>
       </header>
       <section id="weeks-grid" class="weeks-grid" aria-label="52 weeks calendar"></section>
+      <section id="weeks-feed" class="weeks-feed" aria-label="Calendar weeks"></section>
     </main>
   </div>
 
@@ -623,6 +648,7 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
       const EMBEDDED_EVENTS = __EMBEDDED_EVENTS_JSON__;
       const EMBEDDED_YEARS = __EMBEDDED_YEARS_JSON__;
       const LAST_SYNCED_AT = __LAST_SYNCED_AT_JSON__;
+      const mobileView = window.matchMedia("screen and (max-width: 768px)");
 
       const LOCALES = {
         en: {
@@ -661,6 +687,7 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
       };
 
       const dom = {
+        toolbarShell: document.querySelector(".toolbar-shell"),
         chkJodo: document.getElementById("chk-jodo"),
         chkIaido: document.getElementById("chk-iaido"),
         chkKendo: document.getElementById("chk-kendo"),
@@ -668,9 +695,11 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
         langBtns: Array.from(document.querySelectorAll(".lang-btn")),
         syncStatus: document.getElementById("sync-status"),
         calYear: document.getElementById("cal-year"),
+        calFeedYears: document.getElementById("cal-feed-years"),
         calSubtitle: document.getElementById("cal-subtitle"),
         calLegend: document.getElementById("cal-legend"),
-        weeksGrid: document.getElementById("weeks-grid")
+        weeksGrid: document.getElementById("weeks-grid"),
+        weeksFeed: document.getElementById("weeks-feed")
       };
 
       function hexToRgb(hex) {
@@ -893,6 +922,31 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
         return weeks;
       }
 
+      function buildFeedWeeks(years, events, lang, todayIso) {
+        const first = parseIsoDate(`${years[0]}-01-01`);
+        const last = parseIsoDate(`${years[years.length - 1]}-12-31`);
+        const firstMonday = addDaysUtc(first, -isoWeekdayIndex(first));
+        const weeks = [];
+        for (let monday = firstMonday; monday <= last; monday = addDaysUtc(monday, 7)) {
+          const sunday = addDaysUtc(monday, 6);
+          const start = toIsoDate(monday);
+          const end = toIsoDate(sunday);
+          const weekYear = addDaysUtc(monday, 3).getUTCFullYear();
+          const weekNum = Math.round((monday - isoWeekMonday(weekYear, 1)) / 604800000) + 1;
+          const monthStart = Array.from({ length: 7 }, (_, offset) => addDaysUtc(monday, offset))
+            .find((day) => day.getUTCDate() === 1);
+          weeks.push({
+            start,
+            code: `${weekYear} · W${String(weekNum).padStart(2, "0")}`,
+            rangeLabel: formatWeekRange(monday, sunday, lang),
+            monthBadge: monthStart ? LOCALES[lang].months[monthStart.getUTCMonth()].toUpperCase() : null,
+            isCurrent: todayIso >= start && todayIso <= end,
+            events: events.filter((ev) => ev.start_date <= end && (ev.end_date || ev.start_date) >= start)
+          });
+        }
+        return weeks;
+      }
+
       function renderToolbarText() {
         document.documentElement.lang = state.lang;
         dom.langBtns.forEach((btn) => {
@@ -908,15 +962,20 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
         const activeList = activeDisciplinesList();
         const filteredEvents = getFilteredEvents();
         const weeks = buildYearWeeks(state.year, filteredEvents, state.lang, lastRenderedDate);
+        const feedWeeks = buildFeedWeeks(EMBEDDED_YEARS, filteredEvents, state.lang, lastRenderedDate);
         const onlyKendo = activeList.length === 1 && activeList[0] === "kendo";
 
         const subtitle = computeSubtitle(state.lang, activeList);
         document.title = `${state.year} — ${subtitle}`;
         dom.calYear.textContent = String(state.year);
+        dom.calFeedYears.textContent = EMBEDDED_YEARS.length === 1
+          ? String(EMBEDDED_YEARS[0])
+          : `${EMBEDDED_YEARS[0]}–${EMBEDDED_YEARS[EMBEDDED_YEARS.length - 1]}`;
         dom.calSubtitle.textContent = subtitle;
 
         const usedCats = new Set();
-        weeks.forEach((w) => w.events.forEach((e) => usedCats.add(e.category)));
+        (mobileView.matches ? feedWeeks : weeks)
+          .forEach((w) => w.events.forEach((e) => usedCats.add(e.category)));
         const legendKeys = [];
         for (const key of ["iaido", "jodo", "joint", "kendo", "other"]) {
           const isBase = activeList.includes(key);
@@ -946,10 +1005,28 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
           dom.calLegend.appendChild(item);
         }
 
-        dom.weeksGrid.replaceChildren();
+        const feedAnchor = mobileView.matches
+          ? Array.from(dom.weeksFeed.children).find((card) =>
+              card.getBoundingClientRect().bottom > dom.toolbarShell.getBoundingClientRect().bottom)
+          : null;
+        const anchorStart = feedAnchor && feedAnchor.dataset.weekStart;
+        const anchorTop = feedAnchor && feedAnchor.getBoundingClientRect().top;
+        renderWeeks(weeks, dom.weeksGrid);
+        renderWeeks(feedWeeks, dom.weeksFeed);
+        if (anchorStart) {
+          const replacement = dom.weeksFeed.querySelector(`[data-week-start="${anchorStart}"]`);
+          if (replacement) window.scrollBy(0, replacement.getBoundingClientRect().top - anchorTop);
+        }
+
+        renderToolbarText();
+      }
+
+      function renderWeeks(weeks, container) {
+        container.replaceChildren();
         for (const week of weeks) {
           const card = document.createElement("article");
           card.className = "week-card";
+          if (week.start) card.dataset.weekStart = week.start;
           if (week.monthBadge) card.classList.add("month-start");
           if (week.events.length === 0) card.classList.add("is-empty");
           if (week.isCurrent) card.classList.add("is-current");
@@ -1015,10 +1092,19 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
           }
 
           card.append(header, eventsContainer);
-          dom.weeksGrid.appendChild(card);
+          container.appendChild(card);
         }
+      }
 
-        renderToolbarText();
+      function scrollToFeedStart() {
+        if (!mobileView.matches) return;
+        const cards = dom.weeksFeed.querySelectorAll(".week-card");
+        const current = dom.weeksFeed.querySelector(".is-current");
+        const target = current || (lastRenderedDate < cards[0].dataset.weekStart
+          ? cards[0] : cards[cards.length - 1]);
+        const top = target.getBoundingClientRect().top + window.scrollY
+          - dom.toolbarShell.getBoundingClientRect().height - 10;
+        window.scrollTo(0, top);
       }
 
       function initYearSelect() {
@@ -1066,6 +1152,11 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
       initYearSelect();
       bindEvents();
       render();
+      requestAnimationFrame(scrollToFeedStart);
+      mobileView.addEventListener("change", () => {
+        render();
+        requestAnimationFrame(scrollToFeedStart);
+      });
       setInterval(() => {
         if (localTodayIso() !== lastRenderedDate) render();
         else renderToolbarText();

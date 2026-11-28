@@ -22,6 +22,7 @@ python scripts/generate_web_calendar.py --cache scripts/web_events.toml --output
 Add `--no-sync` instead of `--require-all-feeds` to generate from the existing
 cache without fetching feeds.
 
-On narrow screens the calendar uses a smaller, readable grid. The current week
-is highlighted using the viewer's local date when its year is selected; the
-52-week print layout remains unchanged.
+On mobile, a continuous weekly feed covers the available years and opens at the
+current week, highlighted using the viewer's local date. If today is outside the
+available years, the feed opens at the nearest end. Desktop and print retain
+the selected year's 52-week overview.
