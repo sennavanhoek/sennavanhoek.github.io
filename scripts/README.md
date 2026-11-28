@@ -4,8 +4,10 @@ The calendar is published at https://i-0.nl/tools/nkr_cal.html. The Pages
 workflow refreshes all three NKR feeds daily at 03:17 UTC, preserves the event
 cache in the repository, and rebuilds and deploys the site. The generated HTML
 is ignored by Git and created during each build. The workflow can also be run
-manually from the Actions tab. If a feed fails, the workflow fails without
-publishing a partial update.
+manually from the Actions tab. If a feed fails, the workflow warns and builds
+the calendar from the existing cache without publishing a partial update. If
+calendar generation also fails from the cache, the site is deployed without
+the calendar page and the cache is not updated.
 
 After committing and pushing these files to `master`, set **Settings > Pages >
 Build and deployment > Source** to **GitHub Actions**. The workflow needs
