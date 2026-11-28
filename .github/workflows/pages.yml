@@ -26,6 +26,7 @@ jobs:
       - name: Probe NKR feed
         run: |
           python - <<'PY'
+          import re
           import urllib.request
 
           url = "https://nkr.nl/nkr350/wsp/?post_type=tribe_events&tribe_events_cat=kendo&ical=1&eventDisplay=list"
@@ -40,6 +41,12 @@ jobs:
                   print("Response length:", len(body))
                   print("Calendar begins:", "BEGIN:VCALENDAR" in lines)
                   print("Calendar ends:", "END:VCALENDAR" in lines)
+                  title = re.search(r"<title[^>]*>(.*?)</title>", body, re.I | re.S)
+                  print("HTML title:", title.group(1).strip() if title else "(missing)")
+                  print("Server:", response.headers.get("Server", "(missing)"))
+                  print("Final URL has query:", bool(urllib.parse.urlsplit(response.geturl()).query))
+                  for marker in ("cloudflare", "captcha", "access denied", "bot", "firewall"):
+                      print(marker, marker in body.lower())
           except Exception as exc:
               print("Request failed:", type(exc).__name__, str(exc))
               raise
