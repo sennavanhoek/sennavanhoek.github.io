@@ -3,7 +3,6 @@ import io
 import shutil
 import subprocess
 import tempfile
-import textwrap
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -23,44 +22,17 @@ END:VCALENDAR
 
 
 class CalendarSyncTests(unittest.TestCase):
-    def test_workflow_calendar_failures_do_not_block_site_build(self):
-        workflow = (Path(__file__).resolve().parent.parent / ".github/workflows/pages.yml").read_text()
-        step = workflow.split("      - name: Update calendar\n        run: |\n", 1)[1]
-        step = textwrap.dedent(step.split("      - name: Save updated calendar cache", 1)[0])
-        for cache_status, strict_status in ((0, 0), (0, 1), (1, 0), (1, 1)):
-            with self.subTest(cache=cache_status, strict=strict_status):
-                with tempfile.TemporaryDirectory() as directory:
-                    script = f"""
-                    python() {{
-                      echo "$*" >> calls
-                      if [[ "$*" == *--no-sync* ]]; then
-                        status={cache_status}
-                      else
-                        status={strict_status}
-                      fi
-                      if [[ "$status" == 0 ]]; then
-                        mkdir -p tools
-                        echo generated > tools/nkr_cal.html
-                      fi
-                      return "$status"
-                    }}
-                    git() {{ echo "$*" >> git-calls; }}
-                    {step}
-                    echo "site build continues"
-                    """
-                    result = subprocess.run(
-                        ["bash", "-e", "-c", script], cwd=directory,
-                        capture_output=True, text=True,
-                    )
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertIn("site build continues", result.stdout)
-                    calls = (Path(directory) / "calls").read_text()
-                    self.assertLess(calls.index("--no-sync"), calls.index("--require-all-feeds"))
-                    self.assertEqual((Path(directory) / "git-calls").exists(), bool(strict_status))
-                    self.assertEqual(
-                        (Path(directory) / "tools/nkr_cal.html").exists(),
-                        not (cache_status and strict_status),
-                    )
+    def test_workflow_deploys_committed_calendar_without_syncing(self):
+        root = Path(__file__).resolve().parent.parent
+        workflow = (root / ".github/workflows/pages.yml").read_text()
+        self.assertNotIn("generate_web_calendar.py", workflow)
+        self.assertNotIn("git push", workflow)
+        self.assertIn("bundle exec jekyll build", workflow)
+        cache = root / "scripts/web_events.toml"
+        timestamp = calendar.load_last_synced_at(cache).isoformat(timespec="seconds")
+        html = (root / "tools/nkr_cal.html").read_text()
+        self.assertIn(timestamp, html)
+        self.assertIn("const EMBEDDED_EVENTS", html)
 
     def test_toml_round_trip_preserves_event_fields(self):
         categories = {"custom.category": {"label": 'A "label"', "color": "#fff"}}

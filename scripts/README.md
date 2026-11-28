@@ -1,19 +1,13 @@
 # NKR calendar
 
-The calendar is published at https://i-0.nl/tools/nkr_cal.html. The Pages
-workflow refreshes all three NKR feeds daily at 03:17 UTC, preserves the event
-cache in the repository, and rebuilds and deploys the site. The generated HTML
-is ignored by Git and created during each build. The workflow can also be run
-manually from the Actions tab. If a feed fails, the workflow warns and builds
-the calendar from the existing cache without publishing a partial update. The
-calendar page retains the date of the last successful full-feed sync; partial
-or failed syncs do not change that date.
+The calendar is published at https://i-0.nl/tools/nkr_cal.html. Generate it
+locally and commit both the HTML and event cache; the Pages workflow deploys
+the committed site on pushes to `master` or when run from the Actions tab.
+The workflow does not fetch calendar feeds or regenerate the calendar.
 
 After committing and pushing these files to `master`, set **Settings > Pages >
 Build and deployment > Source** to **GitHub Actions**. The workflow needs
-permission to write repository contents and deploy Pages. Scheduled workflows
-may be delayed by GitHub, and can be disabled after prolonged repository
-inactivity.
+permission to read repository contents and deploy Pages.
 
 For a local refresh, install Python dependencies with
 `python -m pip install -r scripts/requirements.txt` and run:
@@ -21,6 +15,10 @@ For a local refresh, install Python dependencies with
 ```sh
 python scripts/generate_web_calendar.py --cache scripts/web_events.toml --output tools/nkr_cal.html --require-all-feeds
 ```
+
+Commit and push `scripts/web_events.toml` and `tools/nkr_cal.html` together.
+If any feed fails, the strict command leaves both files unchanged. The calendar
+displays the timestamp of the last successful full-feed sync.
 
 Add `--no-sync` instead of `--require-all-feeds` to generate from the existing
 cache without fetching feeds.

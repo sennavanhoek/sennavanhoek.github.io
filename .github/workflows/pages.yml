@@ -3,12 +3,10 @@ name: Build and deploy Pages
 on:
   push:
     branches: [master]
-  schedule:
-    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -17,40 +15,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  diagnose-calendar:
+  verify-calendar-build:
     if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/master'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
-      - name: Probe NKR feed
-        run: |
-          python - <<'PY'
-          import re
-          import urllib.request
-
-          url = "https://nkr.nl/nkr350/wsp/?post_type=tribe_events&tribe_events_cat=kendo&ical=1&eventDisplay=list"
-          req = urllib.request.Request(url, headers={"User-Agent": "NKR-Calendar-Sync/1.0"})
-          try:
-              with urllib.request.urlopen(req, timeout=30) as response:
-                  body = response.read().decode("utf-8-sig", errors="replace")
-                  lines = {line.strip().upper() for line in body.splitlines()}
-                  print("HTTP status:", response.status)
-                  print("Content-Type:", response.headers.get("Content-Type", "(missing)"))
-                  print("Final URL:", response.geturl().split("?", 1)[0])
-                  print("Response length:", len(body))
-                  print("Calendar begins:", "BEGIN:VCALENDAR" in lines)
-                  print("Calendar ends:", "END:VCALENDAR" in lines)
-                  title = re.search(r"<title[^>]*>(.*?)</title>", body, re.I | re.S)
-                  print("HTML title:", title.group(1).strip() if title else "(missing)")
-                  print("Server:", response.headers.get("Server", "(missing)"))
-                  print("Final URL has query:", bool(urllib.parse.urlsplit(response.geturl()).query))
-                  for marker in ("cloudflare", "captcha", "access denied", "bot", "firewall"):
-                      print(marker, marker in body.lower())
-          except Exception as exc:
-              print("Request failed:", type(exc).__name__, str(exc))
-              raise
-          PY
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - run: bundle exec jekyll build
+      - run: cmp tools/nkr_cal.html _site/tools/nkr_cal.html
   build-and-deploy:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
@@ -59,32 +34,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.retry_deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
           bundler-cache: true
-      - name: Install calendar dependency
-        continue-on-error: true
-        run: python -m pip install -r scripts/requirements.txt
-      - name: Update calendar
-        run: |
-          if ! python scripts/generate_web_calendar.py --cache scripts/web_events.toml --output tools/nkr_cal.html --no-sync; then
-            echo "::warning::Could not render the cached calendar; continuing with live sync."
-          fi
-          if ! python scripts/generate_web_calendar.py --cache scripts/web_events.toml --output tools/nkr_cal.html --require-all-feeds; then
-            git restore -- scripts/web_events.toml
-            echo "::warning::Calendar sync failed; keeping the cached calendar and its last sync date."
-          fi
-      - name: Save updated calendar cache
-        run: |
-          git add scripts/web_events.toml
-          if ! git diff --cached --quiet; then
-            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Update NKR calendar" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
-            git push origin HEAD:master
-          fi
       - name: Build site
         run: bundle exec jekyll build
       - uses: actions/configure-pages@v5
