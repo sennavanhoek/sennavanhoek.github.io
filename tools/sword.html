@@ -187,6 +187,22 @@
     font-weight: 600;
   }
   .chal-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .chal-kpis.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cons-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .cons-controls input {
+    width: 58px;
+    min-height: 30px;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .cons-overlays { display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px; min-width: 0; }
+  .cons-plot-box { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  @media (max-width: 560px) { .cons-overlays { grid-template-columns: 1fr; } }
   .mbar-list { display: grid; gap: 5px; }
   .mbar-row { display: grid; grid-template-columns: minmax(0, 118px) 1fr auto; align-items: center; gap: 8px; font-size: 12px; }
   .mbar-row > span, .mbar-row > strong { min-width: 0; overflow-wrap: anywhere; }
@@ -410,6 +426,7 @@
     <div class="panel-head">
       <h2 id="trendTitle">Session Trend</h2>
       <div class="tabs" id="trendRangeTabs" aria-label="Trend time range">
+        <button class="tab" data-range="last10">Last 10</button>
         <button class="tab active" data-range="day">Day</button>
         <button class="tab" data-range="7d">7D</button>
         <button class="tab" data-range="30d">30D</button>
@@ -432,34 +449,40 @@
     <div class="panel">
       <div class="panel-head">
         <h2>1-Minute Clean-Cut Challenge</h2>
-        <div class="tabs" id="chalStyleTabs" aria-label="Challenge style">
-          <button class="tab active" data-style="iaido">IAIDO</button>
-          <button class="tab" data-style="kendo">KENDO</button>
-        </div>
       </div>
       <div class="chal-kpis">
         <div class="stat-chip"><span>Day Best 60s</span><strong id="chal1mDay">-</strong></div>
         <div class="stat-chip"><span>Stick Best 1-Min</span><strong id="chal1mBest">-</strong></div>
         <div class="stat-chip"><span>Window Faults</span><strong id="chal1mFaults">-</strong></div>
       </div>
-      <div id="chal1mDetail" class="muted" style="font-size:12px">IAIDO: Top &gt;= 110°, no Drop, Back-Dip, Pause, Hands ↓/→ (yellow Warn counts).</div>
+      <div id="chal1mDetail" class="muted" style="font-size:12px">Top &gt;= 110°, no Drop, Back-Dip, Pause, Hands ↓/→ (yellow Warn counts).</div>
     </div>
 
     <div class="panel">
       <div class="panel-head">
-        <h2>10-Cut Consistency Challenge</h2>
-        <div class="tabs" id="consModeTabs" aria-label="10-cut window">
-          <button class="tab active" data-consmode="latest">Latest 10</button>
-          <button class="tab" data-consmode="best">Best 10</button>
+        <h2>Swing Consistency</h2>
+        <div class="cons-controls" id="consCountControls" aria-label="Consistency swing count">
+          <span class="muted" style="font-size:12px">Last</span>
+          <button class="tab active" type="button" data-consn="5">5</button>
+          <button class="tab" type="button" data-consn="10">10</button>
+          <button class="tab" type="button" data-consn="20">20</button>
+          <button class="tab" type="button" data-consn="50">50</button>
+          <input id="consNInput" type="number" min="2" max="200" step="1" value="10" aria-label="Number of recent swings">
         </div>
       </div>
-      <div class="chal-kpis">
+      <div class="chal-kpis cols-2">
         <div class="stat-chip"><span>Consistency</span><strong id="consScore">-</strong></div>
-        <div class="stat-chip"><span>Stick Best 10-Cut</span><strong id="consStickBest">-</strong></div>
         <div class="stat-chip"><span>Biggest Drift</span><strong id="consDrift">-</strong></div>
       </div>
       <div class="mbar-list" id="consBars"></div>
-      <canvas id="consCanvas" class="plot" width="520" height="145"></canvas>
+      <div class="cons-overlays">
+        <div class="cons-plot-box">
+          <canvas id="consCanvas" class="plot" width="320" height="170"></canvas>
+        </div>
+        <div class="cons-plot-box">
+          <canvas id="consEdgeCanvas" class="plot" width="220" height="170"></canvas>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -513,7 +536,6 @@
   let trendMetric = 'top';
   let trendRange = 'day';
   let statusFilter = 'all';
-  let consMode = 'latest';
   let trendHitboxes = [];
 
   // Active transport state (WebBT or WebSerial)
@@ -540,21 +562,25 @@
             lastDevice: parsed.lastDevice || null,
             dailyGoal: clampGoal(parsed.dailyGoal ?? 100),
             best1m: Number(parsed.best1m || 0),
-            best10c: Number(parsed.best10c || 0),
-            chalStyle: parsed.chalStyle === 'kendo' ? 'kendo' : 'iaido',
+            consCount: clampConsCount(parsed.consCount ?? 10),
           };
         }
       }
     } catch (_) {}
     return {
       days: {}, swings: {}, seqCursor: {}, lastDevice: null,
-      dailyGoal: 100, best1m: 0, best10c: 0, chalStyle: 'iaido',
+      dailyGoal: 100, best1m: 0, consCount: 10,
     };
   }
 
   function clampGoal(v) {
     const n = Math.round(Number(v) || 100);
     return Math.max(10, Math.min(2000, n));
+  }
+
+  function clampConsCount(v) {
+    const n = Math.round(Number(v) || 10);
+    return Math.max(2, Math.min(200, n));
   }
 
   function saveStore() {
@@ -609,17 +635,9 @@
         logged: header.logged,
         goal: header.goal,
         b1m: header.b1m,
-        b10c: header.b10c,
-        csty: header.csty,
       };
       if (header.b1m !== undefined) {
         store.best1m = Math.max(Number(store.best1m || 0), Number(header.b1m || 0));
-      }
-      if (header.b10c !== undefined) {
-        store.best10c = Math.max(Number(store.best10c || 0), Number(header.b10c || 0));
-      }
-      if (header.csty !== undefined) {
-        store.chalStyle = Number(header.csty) ? 'kendo' : 'iaido';
       }
       if (store.seqCursor[devKey] && header.next_seq <= store.seqCursor[devKey]) {
         store.seqCursor[devKey] = 0;
@@ -710,7 +728,7 @@
   function checkEnvironmentCapabilities() {
     const notices = [];
     if (!window.isSecureContext) {
-      notices.push('Web Bluetooth & Web Serial require HTTPS or localhost. On Linux, run toolss/sync_host.py and open http://127.0.0.1:8000.');
+      notices.push('Web Bluetooth & Web Serial require HTTPS or localhost. On Linux, run tools/sync_host.py and open http://127.0.0.1:8000.');
     } else {
       if (!navigator.bluetooth) {
         notices.push('Web Bluetooth is unavailable in this browser (supported in Android Chrome; use Bridge or USB on Linux).');
@@ -1001,6 +1019,15 @@
       .sort((a, b) => (a.seq - b.seq) || (a.ts - b.ts));
   }
 
+  function planeTag(dir) {
+    const d = Number(dir || 0);
+    const ad = Math.abs(d);
+    if (ad < 25) return 'VERT';
+    if (ad > 115) return 'UPWARD';
+    if (ad >= 65) return d < 0 ? 'HORIZ L→R' : 'HORIZ R→L';
+    return `DIAG ${d > 0 ? '+' : ''}${Math.round(d)}°`;
+  }
+
   function archetypeMeta(s) {
     if (s.arch === undefined || s.arch === null) {
       return { tag: 'LEGACY LOG', cls: '', col: 'var(--muted)', hex: '#93a4bd', short: '-' };
@@ -1286,10 +1313,7 @@
       $('goalHeadline').style.color = 'var(--text)';
       $('goalSub').textContent = `${rem} cuts to go · ${pct}%`;
     }
-    const bestParts = [];
-    if (store.best1m > 0) bestParts.push(`1-Min Best: ${store.best1m} clean`);
-    if (store.best10c > 0) bestParts.push(`10-Cut Best: ${store.best10c}%`);
-    $('goalStickNote').textContent = bestParts.length ? `Stick Personal Bests — ${bestParts.join(' · ')}` : '';
+    $('goalStickNote').textContent = store.best1m > 0 ? `Stick Personal Best — 1-Min: ${store.best1m} clean` : '';
 
     const canvas = $('goalRingCanvas');
     const sz = Math.max(72, Math.round(canvas.clientWidth || 108));
@@ -1368,14 +1392,34 @@
     });
   }
 
+  function syncTrendMetricVisibility() {
+    const isMultiDay = trendRange === '7d' || trendRange === '30d' || trendRange === 'all';
+    const goalBtn = $('trendTabs').querySelector('button[data-metric="goal"]');
+    if (goalBtn) goalBtn.classList.toggle('hidden', !isMultiDay);
+    if (!isMultiDay && trendMetric === 'goal') {
+      trendMetric = 'top';
+    }
+    $('trendTabs').querySelectorAll('button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.metric === trendMetric);
+    });
+  }
+
   function renderTrend(daySwings) {
+    syncTrendMetricVisibility();
+    const isMultiDay = trendRange === '7d' || trendRange === '30d' || trendRange === 'all';
+    const plotSwings = trendRange === 'last10' ? (daySwings || []).slice(-10) : (daySwings || []);
     const titleMap = {
+      last10: 'Last 10 Swings',
       day: 'Session Trend',
       '7d': 'Weekly Trend (7D)',
       '30d': 'Monthly Trend (30D)',
       all: 'All-Time Trend',
     };
-    $('trendTitle').textContent = titleMap[trendRange] || titleMap.day;
+    let title = titleMap[trendRange] || titleMap.day;
+    if (trendRange === 'last10' && plotSwings.length > 0 && plotSwings.length < 10) {
+      title = `Last ${plotSwings.length} Swings`;
+    }
+    $('trendTitle').textContent = title;
 
     const canvas = $('trendCanvas');
     const cssW = Math.max(260, Math.round(canvas.clientWidth || 680));
@@ -1392,10 +1436,9 @@
       cut: 'Higher = faster cut speed (deg/s). Tap any point to inspect.',
       force: 'Higher = stronger centrifugal axial pull (g). Tap any point to inspect.',
       edge: 'Closer to 0° = straighter blade alignment. Tap any point to inspect.',
-      goal: `Cumulative progress toward your ${clampGoal(store.dailyGoal)}-cut daily goal.`,
+      goal: `Daily volume toward your ${clampGoal(store.dailyGoal)}-cut goal.`,
     };
     const goalTarget = clampGoal(store.dailyGoal);
-    const isMultiDay = trendRange !== 'day';
 
     if (trendMetric === 'goal' && isMultiDay) {
       const goalSeries = getDailyGoalSeries(trendRange);
@@ -1482,7 +1525,7 @@
     }
 
     const series = isMultiDay ? getDailyTrendSeries(trendRange) : null;
-    const activeList = isMultiDay ? series : (daySwings || []);
+    const activeList = isMultiDay ? series : plotSwings;
 
     if (!activeList.length) {
       $('trendHint').textContent = hints[trendMetric] || hints.top;
@@ -1499,17 +1542,12 @@
 
     const vals = isMultiDay
       ? series.map((d) => d.mean)
-      : (trendMetric === 'goal'
-          ? daySwings.map((_, i) => i + 1)
-          : daySwings.map((s) => metricValue(s, trendMetric)));
+      : plotSwings.map((s) => metricValue(s, trendMetric));
     const lo = isMultiDay ? Math.min(...series.map((d) => d.min)) : Math.min(...vals);
     const hi = isMultiDay ? Math.max(...series.map((d) => d.max)) : Math.max(...vals);
 
     let minV = 0, maxV = 210;
-    if (trendMetric === 'goal') {
-      minV = 0;
-      maxV = Math.max(goalTarget * 1.15, hi * 1.08, 10);
-    } else if (trendMetric === 'cut') {
+    if (trendMetric === 'cut') {
       minV = 0;
       maxV = Math.max(1000, hi) * 1.1;
     } else if (trendMetric === 'force') {
@@ -1578,8 +1616,6 @@
     } else if (trendMetric === 'force') {
       drawDashLine(6, '#36d37f', '6g');
       if (maxV >= 12) drawDashLine(12, '#f7a623', '12g');
-    } else if (trendMetric === 'goal') {
-      drawDashLine(goalTarget, '#f7a623', `Goal ${goalTarget}`);
     }
 
     if (isMultiDay) {
@@ -1667,26 +1703,22 @@
       return;
     }
 
-    $('trendHint').textContent = hints[trendMetric] || hints.top;
-
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    daySwings.forEach((s, i) => {
+    plotSwings.forEach((s, i) => {
       const x = mapX(i), y = mapY(vals[i]);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
     ctx.stroke();
 
-    daySwings.forEach((s, i) => {
+    plotSwings.forEach((s, i) => {
       const x = mapX(i), y = mapY(vals[i]);
       const isDrop = Boolean(s.flags & FLAG_DROP);
       const isWarn = !isDrop && Boolean(s.flags & FLAG_WARN);
       let col;
       if (trendMetric === 'rnd') {
         col = archetypeMeta(s).hex;
-      } else if (trendMetric === 'goal') {
-        col = vals[i] >= goalTarget ? '#f7a623' : '#36d37f';
       } else if (trendMetric === 'force') {
         col = vals[i] >= 12 ? '#f7a623' : (vals[i] >= 6 ? '#36d37f' : '#38bdf8');
       } else {
@@ -1706,21 +1738,19 @@
     });
   }
 
-  function evaluateCleanCutWeb(s, style) {
+  function evaluateCleanCutWeb(s) {
     const f = Number(s.flags || 0);
     if (f & FLAG_DROP) return 'drop';
     if ((f & FLAG_PAUSED) && ((f & FLAG_BACK_WINDUP) || Number(s.bw || 0) >= 6)) return 'back';
     if (f & FLAG_PAUSED) return 'pause';
-    if (style === 'iaido') {
-      if (Number(s.top || 0) < 110) return 'lowtop';
-      const a = Number(s.arch ?? 0);
-      if (a === 1) return 'low';
-      if (a === 2) return 'push';
-    }
+    if (Number(s.top || 0) < 110) return 'lowtop';
+    const a = Number(s.arch ?? 0);
+    if (a === 1) return 'low';
+    if (a === 2) return 'push';
     return 'clean';
   }
 
-  function scoreTenCutConsistency(cuts) {
+  function scoreConsistency(cuts) {
     if (!cuts || cuts.length < 2) return null;
     const meanSd = (arr) => {
       const n = arr.length;
@@ -1754,23 +1784,23 @@
   }
 
   function renderChallenges(daySwings) {
-    const style = store.chalStyle === 'kendo' ? 'kendo' : 'iaido';
-    $('chalStyleTabs').querySelectorAll('button').forEach((b) => {
-      b.classList.toggle('active', b.dataset.style === style);
+    const consN = clampConsCount(store.consCount);
+    $('consCountControls').querySelectorAll('button[data-consn]').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.consn) === consN);
     });
-    $('consModeTabs').querySelectorAll('button').forEach((b) => {
-      b.classList.toggle('active', b.dataset.consmode === consMode);
-    });
+    const consInput = $('consNInput');
+    if (consInput && document.activeElement !== consInput) {
+      consInput.value = String(consN);
+    }
 
     $('chal1mBest').textContent = store.best1m > 0 ? `${store.best1m} cuts` : '-';
-    $('consStickBest').textContent = store.best10c > 0 ? `${store.best10c}%` : '-';
 
     const list = (daySwings || []).slice().sort((a, b) => (a.ts - b.ts) || (a.seq - b.seq));
     let bestWin = null;
     const scoreWin = (win) => {
       const counts = { clean: 0, drop: 0, back: 0, pause: 0, lowtop: 0, low: 0, push: 0, warns: 0 };
       win.forEach((w) => {
-        const res = evaluateCleanCutWeb(w, style);
+        const res = evaluateCleanCutWeb(w);
         counts[res]++;
         if (res === 'clean' && (Number(w.flags || 0) & FLAG_WARN)) counts.warns++;
       });
@@ -1793,9 +1823,7 @@
       }
     }
 
-    const baseNote = style === 'iaido'
-      ? 'IAIDO: Top >= 110°, no Drop, Back-Dip, Pause, Hands ↓/→ (yellow Warn counts).'
-      : 'KENDO: Hands ↓/→ & <110° allowed · no Drop, Back-Dip, Pause (yellow Warn counts).';
+    const baseNote = 'Top >= 110°, no Drop, Back-Dip, Pause, Hands ↓/→ (yellow Warn counts).';
 
     if (bestWin) {
       $('chal1mDay').textContent = `${bestWin.clean} / ${bestWin.total}`;
@@ -1818,33 +1846,34 @@
       $('chal1mDetail').textContent = baseNote;
     }
 
-    let bestCons = null;
-    if (list.length >= 2) {
-      if (list.length <= 10 || consMode === 'latest') {
-        bestCons = scoreTenCutConsistency(list.slice(-10));
-      } else {
-        for (let i = 0; i <= list.length - 10; i++) {
-          const cand = scoreTenCutConsistency(list.slice(i, i + 10));
-          if (!bestCons || cand.score > bestCons.score) bestCons = cand;
-        }
-      }
-    }
+    const consSlice = list.slice(-consN);
+    const bestCons = consSlice.length >= 2 ? scoreConsistency(consSlice) : null;
 
     const ccEl = $('consCanvas');
-    const cssW = Math.max(240, Math.round(ccEl.clientWidth || 520));
-    const cc = setupHiDpiCanvas(ccEl, cssW, 145);
-    cc.fillStyle = '#080d14'; cc.fillRect(0, 0, cssW, 145);
+    const ecEl = $('consEdgeCanvas');
+    const ccW = Math.max(220, Math.round(ccEl.clientWidth || 320));
+    const ecW = Math.max(180, Math.round(ecEl.clientWidth || 220));
+    const plotH = 170;
+    const cc = setupHiDpiCanvas(ccEl, ccW, plotH);
+    const ec = setupHiDpiCanvas(ecEl, ecW, plotH);
+    cc.fillStyle = '#080d14'; cc.fillRect(0, 0, ccW, plotH);
+    ec.fillStyle = '#080d14'; ec.fillRect(0, 0, ecW, plotH);
 
     if (!bestCons) {
       $('consScore').textContent = '-';
       $('consDrift').textContent = '-';
       $('consBars').innerHTML = '';
       cc.fillStyle = '#93a4bd'; cc.font = '12px sans-serif'; cc.textAlign = 'center';
-      cc.fillText('Need 2+ cuts on selected day for consistency overlay', cssW / 2, 76);
+      cc.fillText('Need 2+ cuts for force overlay', ccW / 2, plotH / 2 + 4);
+      ec.fillStyle = '#93a4bd'; ec.font = '12px sans-serif'; ec.textAlign = 'center';
+      ec.fillText('Need 2+ cuts for edge overlay', ecW / 2, plotH / 2 + 4);
       return;
     }
 
-    $('consScore').textContent = `${bestCons.score}% (${bestCons.cuts.length} cuts)`;
+    const countTag = bestCons.cuts.length < consN
+      ? `${bestCons.cuts.length} of ${consN}`
+      : `last ${bestCons.cuts.length}`;
+    $('consScore').textContent = `${bestCons.score}% (${countTag})`;
     $('consScore').style.color = bestCons.score >= 85 ? 'var(--ok)' : (bestCons.score >= 70 ? 'var(--cyan)' : 'var(--warn)');
     $('consDrift').textContent = `${bestCons.worst.key}: ${bestCons.worst.val}`;
 
@@ -1853,15 +1882,15 @@
       return `<div class="mbar-row"><span class="muted">${d.key} (${Math.round(d.w * 100)}%)</span><div class="mbar-track"><div class="mbar-fill" style="width:${d.score}%;background:${col}"></div></div><strong style="text-align:right">${d.val}</strong></div>`;
     }).join('');
 
-    // Overlay force curves across the sampled cuts
-    const pad = { l: 10, r: 10, t: 16, b: 14 };
-    const pw = cssW - pad.l - pad.r;
-    const ph = 145 - pad.t - pad.b;
+    // 1) Force curve overlay across last N cuts
+    const fPad = { l: 10, r: 10, t: 20, b: 14 };
+    const fPw = ccW - fPad.l - fPad.r;
+    const fPh = plotH - fPad.t - fPad.b;
     let maxFg = 8;
     bestCons.cuts.forEach((c) => { maxFg = Math.max(maxFg, Number(c.fg || 0)); });
     maxFg = Math.ceil(maxFg / 2) * 2;
     cc.strokeStyle = '#1f2b3f'; cc.lineWidth = 1;
-    cc.beginPath(); cc.moveTo(pad.l, pad.t + ph); cc.lineTo(cssW - pad.r, pad.t + ph); cc.stroke();
+    cc.beginPath(); cc.moveTo(fPad.l, fPad.t + fPh); cc.lineTo(ccW - fPad.r, fPad.t + fPh); cc.stroke();
     bestCons.cuts.forEach((c, idx) => {
       const ft = c.ft || [];
       if (ft.length < 2) return;
@@ -1870,14 +1899,89 @@
       cc.lineWidth = isLast ? 2.2 : 1.3;
       cc.beginPath();
       ft.forEach((tg, i) => {
-        const x = pad.l + (i * pw) / (ft.length - 1);
-        const y = pad.t + ph * (1 - Math.min(1, (tg * 0.1) / maxFg));
+        const x = fPad.l + (i * fPw) / (ft.length - 1);
+        const y = fPad.t + fPh * (1 - Math.min(1, (tg * 0.1) / maxFg));
         if (i === 0) cc.moveTo(x, y); else cc.lineTo(x, y);
       });
       cc.stroke();
     });
     cc.fillStyle = '#93a4bd'; cc.font = '10px sans-serif'; cc.textAlign = 'left';
-    cc.fillText(`Force Curve Overlay (${bestCons.cuts.length} cuts · ${maxFg}g scale)`, pad.l, 11);
+    cc.fillText(`Force Overlay (${countTag} · ${maxFg}g)`, fPad.l, 13);
+
+    // 2) Overlayed Edge Paths (vertical start -> finish, horizontal +-30 deg)
+    const ePad = { l: 12, r: 12, t: 20, b: 18 };
+    const ePw = ecW - ePad.l - ePad.r;
+    const ePh = plotH - ePad.t - ePad.b;
+    const mapEx = (d) => ePad.l + ((Math.max(-30, Math.min(30, Number(d || 0))) + 30) / 60) * ePw;
+    const edgeCuts = bestCons.cuts.filter((c) => Array.isArray(c.et) && c.et.length >= 2);
+
+    ec.strokeStyle = '#28354d'; ec.lineWidth = 1;
+    ec.beginPath(); ec.moveTo(mapEx(0), ePad.t); ec.lineTo(mapEx(0), ePad.t + ePh); ec.stroke();
+    ec.save();
+    ec.setLineDash([3, 4]);
+    ec.beginPath();
+    ec.moveTo(mapEx(-15), ePad.t); ec.lineTo(mapEx(-15), ePad.t + ePh);
+    ec.moveTo(mapEx(15), ePad.t); ec.lineTo(mapEx(15), ePad.t + ePh);
+    ec.stroke();
+    ec.restore();
+
+    ec.fillStyle = '#93a4bd'; ec.font = '10px sans-serif';
+    ec.textAlign = 'left'; ec.fillText('-30°', ePad.l, plotH - 5);
+    ec.textAlign = 'center'; ec.fillText('0°', mapEx(0), plotH - 5);
+    ec.textAlign = 'right'; ec.fillText('+30°', ecW - ePad.r, plotH - 5);
+    ec.textAlign = 'left'; ec.fillText(`Edge Path Overlay (${edgeCuts.length} cuts)`, ePad.l, 13);
+
+    if (!edgeCuts.length) {
+      ec.fillStyle = '#93a4bd'; ec.font = '11px sans-serif'; ec.textAlign = 'center';
+      ec.fillText(`No edge trace in last ${bestCons.cuts.length} cuts`, ecW / 2, plotH / 2 + 4);
+      return;
+    }
+
+    const ptCount = edgeCuts[0].et.length;
+    const meanSum = new Array(ptCount).fill(0);
+    const meanCnt = new Array(ptCount).fill(0);
+
+    edgeCuts.forEach((c, idx) => {
+      const et = c.et;
+      const isLast = idx === edgeCuts.length - 1;
+      ec.strokeStyle = isLast ? '#36d37f' : 'rgba(56, 189, 248, 0.38)';
+      ec.lineWidth = isLast ? 2.3 : 1.3;
+      ec.beginPath();
+      et.forEach((d, i) => {
+        const val = Number(d || 0);
+        const x = mapEx(val);
+        const y = ePad.t + (i * ePh) / (et.length - 1);
+        if (i === 0) ec.moveTo(x, y); else ec.lineTo(x, y);
+        const mi = ptCount > 1 ? Math.round((i * (ptCount - 1)) / (et.length - 1)) : 0;
+        meanSum[mi] += val;
+        meanCnt[mi]++;
+      });
+      ec.stroke();
+
+      if (isLast) {
+        ec.fillStyle = '#38bdf8';
+        ec.beginPath(); ec.arc(mapEx(et[0]), ePad.t, 2.8, 0, Math.PI * 2); ec.fill();
+        ec.fillStyle = '#fff';
+        ec.beginPath(); ec.arc(mapEx(et[et.length - 1]), ePad.t + ePh, 2.8, 0, Math.PI * 2); ec.fill();
+      }
+    });
+
+    if (edgeCuts.length >= 2 && ptCount >= 2) {
+      ec.save();
+      ec.setLineDash([4, 3]);
+      ec.strokeStyle = '#f7a623';
+      ec.lineWidth = 1.8;
+      ec.beginPath();
+      let started = false;
+      for (let i = 0; i < ptCount; i++) {
+        if (!meanCnt[i]) continue;
+        const x = mapEx(meanSum[i] / meanCnt[i]);
+        const y = ePad.t + (i * ePh) / (ptCount - 1);
+        if (!started) { ec.moveTo(x, y); started = true; } else ec.lineTo(x, y);
+      }
+      ec.stroke();
+      ec.restore();
+    }
   }
 
   function renderInspector(s) {
@@ -2076,6 +2180,11 @@
       rc.fillText(am.short, 8, 178);
       rc.fillStyle = '#93a4bd'; rc.textAlign = 'right';
       rc.fillText(`R:${s.rad ?? '-'}cm · F0:${s.flat ?? '-'}%`, 172, 178);
+      if (Math.abs(Number(s.dir || 0)) >= 25) {
+        rc.font = '9.5px sans-serif';
+        rc.fillStyle = '#38bdf8';
+        rc.fillText(planeTag(s.dir), 172, 14);
+      }
     } else {
       rc.fillStyle = '#93a4bd'; rc.font = '11px sans-serif'; rc.textAlign = 'center';
       rc.fillText('No v3 hand trace', 90, 95);
@@ -2169,6 +2278,7 @@
     const rUp = 26, rCut = 36, rForceBase = 46, rForceSpan = 38;
     const peakFg = ft.length ? Math.max(...ft) * 0.1 : Number(s.fg || 0);
     const arcMaxG = Math.max(4, Math.ceil(peakFg / 2) * 2);
+    const showDrpZone = Math.abs(Number(s.dir || 0)) < 60;
     const polar = (deg, r) => [cx + r * Math.cos(deg * Math.PI / 180), cy - r * Math.sin(deg * Math.PI / 180)];
 
     ac.strokeStyle = '#28354d'; ac.lineWidth = 1;
@@ -2201,7 +2311,7 @@
       const ua = s.ua;
       const uPts = ua.map((d) => polar(d, rUp));
       strokeColoredPolyline(ac, uPts, (_i0, i1) => {
-        return ua[i1] > 188 ? '#fb606b' : (ua[i1] > 173 ? '#fde047' : '#38bdf8');
+        return (showDrpZone && ua[i1] > 188) ? '#fb606b' : ((showDrpZone && ua[i1] > 173) ? '#fde047' : '#38bdf8');
       }, 2.0);
       const [tx, ty] = polar(s.top, rUp + 3);
       ac.strokeStyle = isDrop ? '#fb606b' : (isWarn ? '#fde047' : '#93a4bd');
@@ -2266,7 +2376,7 @@
 
       strokeColoredPolyline(ac, cPts, (i0, i1) => {
         const d = Math.abs(ca[i1]) >= Math.abs(ca[i0]) ? ca[i1] : ca[i0];
-        return (d > 188 || d < -15) ? '#fb606b' : (d > 173 ? '#fde047' : '#36d37f');
+        return ((showDrpZone && d > 188) || d < -15) ? '#fb606b' : ((showDrpZone && d > 173) ? '#fde047' : '#36d37f');
       }, 2.6);
       const [ex, ey] = polar(s.end, rCut);
       ac.strokeStyle = Math.abs(s.end) <= 12 ? '#36d37f' : (Math.abs(s.end) <= 25 ? '#f7a623' : '#fb606b');
@@ -2296,8 +2406,13 @@
     const kx = 158, ky = 22;
     ac.strokeStyle = '#28354d'; ac.lineWidth = 1;
     ac.beginPath(); ac.arc(kx, ky, 13, 0, Math.PI * 2); ac.stroke();
-    const pr = Number(s.dir || 0) * Math.PI / 180;
+    const dirVal = Number(s.dir || 0);
+    const pr = dirVal * Math.PI / 180;
     const dx = -11 * Math.sin(pr), dy = 11 * Math.cos(pr);
+    ac.font = '10px sans-serif';
+    ac.textAlign = 'left';
+    ac.fillStyle = Math.abs(dirVal) >= 25 ? '#38bdf8' : '#93a4bd';
+    ac.fillText(planeTag(dirVal), 8, 14);
     ac.strokeStyle = '#38bdf8'; ac.lineWidth = 2.2;
     ac.beginPath(); ac.moveTo(kx - dx, ky - dy); ac.lineTo(kx + dx, ky + dy); ac.stroke();
     ac.fillStyle = '#36d37f';
@@ -2416,18 +2531,28 @@
       pushGoalToStick(v);
     });
   });
-  $('chalStyleTabs').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-style]');
+  $('consCountControls').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-consn]');
     if (!btn) return;
-    store.chalStyle = btn.dataset.style === 'kendo' ? 'kendo' : 'iaido';
+    store.consCount = clampConsCount(btn.dataset.consn);
+    $('consNInput').value = String(store.consCount);
     saveStore();
     renderChallenges(getSwingsForDay(selectedDay));
   });
-  $('consModeTabs').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-consmode]');
-    if (!btn) return;
-    consMode = btn.dataset.consmode === 'best' ? 'best' : 'latest';
+  const applyConsInput = () => {
+    store.consCount = clampConsCount($('consNInput').value);
+    saveStore();
     renderChallenges(getSwingsForDay(selectedDay));
+  };
+  $('consNInput').addEventListener('change', () => {
+    $('consNInput').value = String(clampConsCount($('consNInput').value));
+    applyConsInput();
+  });
+  $('consNInput').addEventListener('input', () => {
+    const raw = Number($('consNInput').value);
+    if (Number.isFinite(raw) && raw >= 2 && raw <= 200) {
+      applyConsInput();
+    }
   });
   $('btnExportJson').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
@@ -2512,7 +2637,7 @@
     if (!confirm('Clear locally cached browser telemetry? (Stick flash is not touched.)')) return;
     store = {
       days: {}, swings: {}, seqCursor: {}, lastDevice: null,
-      dailyGoal: store.dailyGoal || 100, best1m: 0, best10c: 0, chalStyle: store.chalStyle || 'iaido',
+      dailyGoal: store.dailyGoal || 100, best1m: 0, consCount: store.consCount || 10,
     };
     selectedKey = '';
     saveStore();
