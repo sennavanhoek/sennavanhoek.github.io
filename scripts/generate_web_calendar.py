@@ -1215,14 +1215,34 @@ def resolve_input_path(raw_path: str) -> Path:
     return candidate
 
 
+def load_last_synced_at(cache_path: Path) -> datetime.datetime:
+    """Return the persisted sync time, falling back to the cache file time."""
+    data = load_toml_text(cache_path.read_text(encoding="utf-8"))
+    raw_timestamp = data.get("last_synced_at")
+    if isinstance(raw_timestamp, str):
+        try:
+            return datetime.datetime.fromisoformat(raw_timestamp)
+        except ValueError:
+            print(
+                f"Warning: Invalid last_synced_at in {cache_path}; "
+                "using cache file timestamp.",
+                file=sys.stderr,
+            )
+    return datetime.datetime.fromtimestamp(cache_path.stat().st_mtime).astimezone()
+
+
 def sync_webcal_cache(
     cache_path: Path, feeds: list[tuple[str, str]], require_all: bool = False
 ) -> tuple[bool, int, int, dict[str, int]]:
     """Fetch live webcal feeds and merge non-destructively into `cache_path`."""
     existing_categories: dict[str, dict[str, Any]] = {}
     existing_events: list[dict[str, Any]] = []
+    existing_last_synced_at: str | None = None
     if cache_path.exists():
         existing_data = load_toml_text(cache_path.read_text(encoding="utf-8"))
+        raw_last_synced_at = existing_data.get("last_synced_at")
+        if isinstance(raw_last_synced_at, str):
+            existing_last_synced_at = raw_last_synced_at
         raw_cats = existing_data.get("categories", {})
         if isinstance(raw_cats, dict):
             existing_categories = raw_cats
@@ -1267,8 +1287,13 @@ def sync_webcal_cache(
         include_samples=False,
     )
     cache_path.parent.mkdir(parents=True, exist_ok=True)
+    last_synced_at = existing_last_synced_at
+    if feeds_ok == len(feeds):
+        last_synced_at = datetime.datetime.now().astimezone().isoformat(
+            timespec="seconds"
+        )
     cache_path.write_text(
-        dump_events_toml(categories, merged_events), encoding="utf-8"
+        dump_events_toml(categories, merged_events, last_synced_at), encoding="utf-8"
     )
     return True, feeds_ok, len(feeds), stats
 
@@ -1324,9 +1349,7 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 1
-        synced_at = datetime.datetime.fromtimestamp(
-            cache_path.stat().st_mtime
-        ).astimezone()
+        synced_at = load_last_synced_at(cache_path)
     else:
         sync_ok, feeds_ok, total_feeds, stats = sync_webcal_cache(
             cache_path, feeds, require_all=args.require_all_feeds
@@ -1351,11 +1374,9 @@ def main(argv: list[str] | None = None) -> int:
                 f"falling back to cached events in {cache_path}.",
                 file=sys.stderr,
             )
-            synced_at = datetime.datetime.fromtimestamp(
-                cache_path.stat().st_mtime
-            ).astimezone()
+            synced_at = load_last_synced_at(cache_path)
         else:
-            synced_at = datetime.datetime.now().astimezone()
+            synced_at = load_last_synced_at(cache_path)
             print(
                 f"Updated cache {cache_path} ({feeds_ok}/{total_feeds} feeds, "
                 f"preserved={stats['preserved']}, added={stats['added']}, "

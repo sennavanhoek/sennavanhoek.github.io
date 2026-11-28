@@ -27,18 +27,22 @@ class CalendarSyncTests(unittest.TestCase):
         workflow = (Path(__file__).resolve().parent.parent / ".github/workflows/pages.yml").read_text()
         step = workflow.split("      - name: Update calendar\n        run: |\n", 1)[1]
         step = textwrap.dedent(step.split("      - name: Save updated calendar cache", 1)[0])
-        for strict_status, fallback_status in ((0, 0), (1, 0), (1, 1)):
-            with self.subTest(strict=strict_status, fallback=fallback_status):
+        for cache_status, strict_status in ((0, 0), (0, 1), (1, 0), (1, 1)):
+            with self.subTest(cache=cache_status, strict=strict_status):
                 with tempfile.TemporaryDirectory() as directory:
                     script = f"""
                     python() {{
                       echo "$*" >> calls
-                      mkdir -p tools
-                      echo generated > tools/nkr_cal.html
-                      if [[ "$*" == *--require-all-feeds* ]]; then
-                        return {strict_status}
+                      if [[ "$*" == *--no-sync* ]]; then
+                        status={cache_status}
+                      else
+                        status={strict_status}
                       fi
-                      return {fallback_status}
+                      if [[ "$status" == 0 ]]; then
+                        mkdir -p tools
+                        echo generated > tools/nkr_cal.html
+                      fi
+                      return "$status"
                     }}
                     git() {{ echo "$*" >> git-calls; }}
                     {step}
@@ -51,19 +55,20 @@ class CalendarSyncTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertIn("site build continues", result.stdout)
                     calls = (Path(directory) / "calls").read_text()
-                    self.assertEqual("--no-sync" in calls, bool(strict_status))
+                    self.assertLess(calls.index("--no-sync"), calls.index("--require-all-feeds"))
                     self.assertEqual((Path(directory) / "git-calls").exists(), bool(strict_status))
                     self.assertEqual(
                         (Path(directory) / "tools/nkr_cal.html").exists(),
-                        not (strict_status and fallback_status),
+                        not (cache_status and strict_status),
                     )
 
     def test_toml_round_trip_preserves_event_fields(self):
         categories = {"custom.category": {"label": 'A "label"', "color": "#fff"}}
         events = [{"summary": "New\nEvent", "disciplines": ["iaido", "jodo"], "sample": True}]
+        last_synced_at = "2026-11-28T14:50:51+00:00"
         self.assertEqual(
-            load_toml_text(dump_events_toml(categories, events)),
-            {"categories": categories, "events": events},
+            load_toml_text(dump_events_toml(categories, events, last_synced_at)),
+            {"categories": categories, "events": events, "last_synced_at": last_synced_at},
         )
 
     def test_required_feeds_do_not_publish_partial_updates(self):
@@ -101,6 +106,8 @@ class CalendarSyncTests(unittest.TestCase):
             self.assertEqual(result, 0)
             events = load_toml_text(cache.read_text(encoding="utf-8"))["events"]
             self.assertEqual({event["summary"] for event in events}, {"Existing", "New event"})
+            synced_at = load_toml_text(cache.read_text(encoding="utf-8"))["last_synced_at"]
+            self.assertEqual(calendar.load_last_synced_at(cache).isoformat(), synced_at)
             html = output.read_text(encoding="utf-8")
             self.assertIn("Existing", html)
             self.assertIn("New event", html)
@@ -110,7 +117,11 @@ class CalendarSyncTests(unittest.TestCase):
             with self.subTest(responses=responses), tempfile.TemporaryDirectory() as directory:
                 cache = Path(directory) / "events.toml"
                 output = Path(directory) / "calendar.html"
-                original = dump_events_toml({}, [{"summary": "Existing", "start_date": "2026-01-01"}])
+                last_synced_at = "2026-11-28T14:50:51+00:00"
+                original = dump_events_toml(
+                    {}, [{"summary": "Existing", "start_date": "2026-01-01"}],
+                    last_synced_at,
+                )
                 cache.write_text(original, encoding="utf-8")
                 args = ["--cache", str(cache), "--output", str(output)]
                 with patch.object(calendar, "fetch_feed_text", side_effect=responses):
@@ -125,7 +136,28 @@ class CalendarSyncTests(unittest.TestCase):
                         self.assertEqual(calendar.main(args + ["--no-sync"]), 0)
                 self.assertEqual(cache.read_text(encoding="utf-8"), original)
                 self.assertIn("Existing", output.read_text(encoding="utf-8"))
+                self.assertIn(last_synced_at, output.read_text(encoding="utf-8"))
                 self.assertNotIn("New event", output.read_text(encoding="utf-8"))
+
+    def test_partial_sync_keeps_previous_last_synced_at(self):
+        last_synced_at = "2026-11-28T14:50:51+00:00"
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory) / "events.toml"
+            cache.write_text(
+                dump_events_toml(
+                    {}, [{"summary": "Existing", "start_date": "2026-01-01"}],
+                    last_synced_at,
+                ),
+                encoding="utf-8",
+            )
+            with patch.object(calendar, "fetch_feed_text", side_effect=[FEED, OSError("offline")]):
+                success, feeds_ok, _, _ = calendar.sync_webcal_cache(
+                    cache,
+                    [("one", "https://example.com/one"), ("two", "https://example.com/two")],
+                )
+            self.assertTrue(success)
+            self.assertEqual(feeds_ok, 1)
+            self.assertEqual(load_toml_text(cache.read_text())["last_synced_at"], last_synced_at)
 
     def test_cache_fallback_fails_without_cache(self):
         with tempfile.TemporaryDirectory() as directory:

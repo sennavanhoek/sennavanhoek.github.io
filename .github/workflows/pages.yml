@@ -37,14 +37,12 @@ jobs:
         run: python -m pip install -r scripts/requirements.txt
       - name: Update calendar
         run: |
+          if ! python scripts/generate_web_calendar.py --cache scripts/web_events.toml --output tools/nkr_cal.html --no-sync; then
+            echo "::warning::Could not render the cached calendar; continuing with live sync."
+          fi
           if ! python scripts/generate_web_calendar.py --cache scripts/web_events.toml --output tools/nkr_cal.html --require-all-feeds; then
             git restore -- scripts/web_events.toml
-            rm -f tools/nkr_cal.html
-            echo "::warning::Calendar sync failed; building from the existing cache."
-            if ! python scripts/generate_web_calendar.py --cache scripts/web_events.toml --output tools/nkr_cal.html --no-sync; then
-              rm -f tools/nkr_cal.html
-              echo "::warning::Calendar generation failed; building the site without the calendar."
-            fi
+            echo "::warning::Calendar sync failed; keeping the cached calendar and its last sync date."
           fi
       - name: Save updated calendar cache
         run: |
