@@ -17,6 +17,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  diagnose-calendar:
+    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Probe NKR feed
+        run: |
+          python - <<'PY'
+          import urllib.request
+
+          url = "https://nkr.nl/nkr350/wsp/?post_type=tribe_events&tribe_events_cat=kendo&ical=1&eventDisplay=list"
+          req = urllib.request.Request(url, headers={"User-Agent": "NKR-Calendar-Sync/1.0"})
+          try:
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  body = response.read().decode("utf-8-sig", errors="replace")
+                  lines = {line.strip().upper() for line in body.splitlines()}
+                  print("HTTP status:", response.status)
+                  print("Content-Type:", response.headers.get("Content-Type", "(missing)"))
+                  print("Final URL:", response.geturl().split("?", 1)[0])
+                  print("Response length:", len(body))
+                  print("Calendar begins:", "BEGIN:VCALENDAR" in lines)
+                  print("Calendar ends:", "END:VCALENDAR" in lines)
+          except Exception as exc:
+              print("Request failed:", type(exc).__name__, str(exc))
+              raise
+          PY
   build-and-deploy:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
