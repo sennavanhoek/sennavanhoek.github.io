@@ -1,27 +1,3 @@
-# Calendar Events Store (auto-merged by ics_to_toml.py)
-# Past and manually added events are preserved across re-runs.
-
-# Category definitions and minimalist ink accent palette
-[categories.iaido]
-label = "Iaido"
-color = "#2563eb"
-
-[categories.jodo]
-label = "Jodo"
-color = "#15803d"
-
-[categories.joint]
-label = "Iaido & Jodo"
-color = "#7c3aed"
-
-[categories.kendo]
-label = "Kendo"
-color = "#b91c1c"
-
-[categories.other]
-label = "Other"
-color = "#64748b"
-
 [[events]]
 uid = "17635-1795946400-1795968000@nkr.nl"
 summary = "NK Kendo"
@@ -155,7 +131,7 @@ summary = "Ishido Cup 2027"
 start_date = "2027-01-30"
 end_date = "2027-01-31"
 category = "joint"
-disciplines = ["iaido", "jodo"]
+disciplines = [ "iaido", "jodo",]
 url = "https://nkr.nl/nkr350/wsp/?tribe_events=ishido-cup-2027"
 location = "Helsdingen, Westelijke Parallelweg 1, Vianen, 4133 NH, Netherlands"
 source = "nkr_iaido.ics, nkr_jodo.ics"
@@ -214,7 +190,7 @@ summary = "Fourth Sando Takai 2027"
 start_date = "2027-02-27"
 end_date = "2027-02-27"
 category = "joint"
-disciplines = ["iaido", "jodo", "kendo"]
+disciplines = [ "iaido", "jodo", "kendo",]
 url = "https://nkr.nl/nkr350/wsp/?tribe_events=fourth-sando-takai-2027"
 source = "nkr_iaido.ics, nkr_jodo.ics, nkr_kendo.ics"
 
@@ -224,7 +200,7 @@ summary = "Sando Takai"
 start_date = "2027-02-27"
 end_date = "2027-02-27"
 category = "joint"
-disciplines = ["iaido", "jodo", "kendo"]
+disciplines = [ "iaido", "jodo", "kendo",]
 url = "https://nkr.nl/nkr350/wsp/?tribe_events=sando-takai"
 source = "nkr_iaido.ics, nkr_jodo.ics, nkr_kendo.ics"
 
@@ -279,7 +255,7 @@ summary = "Mudan Toernooi Jodo/Iaido"
 start_date = "2027-03-21"
 end_date = "2027-03-21"
 category = "joint"
-disciplines = ["iaido", "jodo"]
+disciplines = [ "iaido", "jodo",]
 url = "https://nkr.nl/nkr350/wsp/?tribe_events=mudan-toernooi-jodo-iaido"
 source = "nkr_iaido.ics, nkr_jodo.ics"
 
@@ -327,7 +303,7 @@ summary = "ALV + CT Jodo, Iaido en Kendo"
 start_date = "2027-04-25"
 end_date = "2027-04-25"
 category = "joint"
-disciplines = ["iaido", "jodo", "kendo"]
+disciplines = [ "iaido", "jodo", "kendo",]
 url = "https://nkr.nl/nkr350/wsp/?tribe_events=alv-ct-jodo-iaido-en-kendo"
 location = "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"
 source = "nkr_iaido.ics, nkr_jodo.ics, nkr_kendo.ics"
@@ -375,7 +351,7 @@ summary = "NK Jodo/Iaido + examen iikyu"
 start_date = "2027-05-23"
 end_date = "2027-05-23"
 category = "joint"
-disciplines = ["iaido", "jodo"]
+disciplines = [ "iaido", "jodo",]
 url = "https://nkr.nl/nkr350/wsp/?tribe_events=nk-jodo-iaido-examen-iikyu"
 location = "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"
 source = "nkr_iaido.ics, nkr_jodo.ics"
@@ -473,7 +449,7 @@ summary = "NK Teams Jodo Iaido"
 start_date = "2027-07-11"
 end_date = "2027-07-11"
 category = "joint"
-disciplines = ["iaido", "jodo"]
+disciplines = [ "iaido", "jodo",]
 url = "https://nkr.nl/nkr350/wsp/?tribe_events=nk-teams-jodo-iaido"
 location = "Marcellus Emantslaan Voorburg, Marcellus Emantslaan 2, Voorburg, 2274XL, Netherlands"
 source = "nkr_iaido.ics, nkr_jodo.ics"
@@ -533,3 +509,23 @@ end_date = "2027-10-03"
 category = "iaido"
 url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido-9"
 source = "nkr_iaido.ics"
+
+[categories.iaido]
+label = "Iaido"
+color = "#2563eb"
+
+[categories.jodo]
+label = "Jodo"
+color = "#15803d"
+
+[categories.joint]
+label = "Iaido & Jodo"
+color = "#7c3aed"
+
+[categories.kendo]
+label = "Kendo"
+color = "#b91c1c"
+
+[categories.other]
+label = "Other"
+color = "#64748b"
