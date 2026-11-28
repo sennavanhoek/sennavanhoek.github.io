@@ -359,6 +359,16 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
       border-top: 2px solid var(--month-border);
       padding-top: 5px;
     }
+    .week-card.is-current {
+      border-color: #1d4ed8;
+      box-shadow: inset 0 0 0 1px #1d4ed8;
+      background: #eff6ff;
+    }
+    .current-week-label {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #1d4ed8;
+    }
     .week-header {
       padding-bottom: 4px;
       margin-bottom: 4px;
@@ -437,6 +447,54 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
       word-break: break-word;
     }
 
+    @media screen and (max-width: 1100px) {
+      .sheet {
+        min-width: 0;
+      }
+      .weeks-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: none;
+        gap: 8px;
+      }
+    }
+    @media screen and (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+      .sheet {
+        min-width: 0;
+        padding: 14px;
+      }
+      .page-header {
+        flex-wrap: wrap;
+      }
+      .weeks-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .week-card {
+        padding: 10px;
+      }
+      .week-card.month-start {
+        padding-top: 9px;
+      }
+      .week-num, .week-range, .current-week-label, .ev-date, .ev-title {
+        font-size: 12px;
+      }
+      .month-badge {
+        font-size: 11px;
+      }
+      .event {
+        padding: 6px;
+      }
+      .sync-status {
+        overflow-wrap: anywhere;
+      }
+    }
+    @media screen and (max-width: 480px) {
+      .weeks-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
     @media print {
       html, body {
         background: #ffffff;
@@ -479,6 +537,20 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
       }
       .week-card.month-start {
         padding-top: 3.5px;
+      }
+      .week-card.is-current {
+        border-color: var(--border);
+        box-shadow: none;
+        background: var(--paper);
+      }
+      .week-card.is-current.is-empty {
+        background: var(--empty-bg);
+      }
+      .week-card.is-current.month-start {
+        border-top-color: var(--month-border);
+      }
+      .current-week-label {
+        display: none;
       }
       .week-events {
         gap: 2.5px;
@@ -558,6 +630,7 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
           months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
           calendarWord: "Calendar",
           otherLabel: "Other",
+          currentWeek: "This week",
           syncText: (daysAgo, formattedDt) => {
             const unit = daysAgo === 1 ? "day" : "days";
             return `Last synced: ${daysAgo} ${unit} ago (${formattedDt})`;
@@ -568,6 +641,7 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
           months: ["Jan", "Feb", "Mrt", "Apr", "Mei", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dec"],
           calendarWord: "Kalender",
           otherLabel: "Overig",
+          currentWeek: "Deze week",
           syncText: (daysAgo, formattedDt) => {
             const unit = daysAgo === 1 ? "dag" : "dagen";
             return `Laatst gesynchroniseerd: ${daysAgo} ${unit} geleden (${formattedDt})`;
@@ -630,6 +704,11 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
         const m = String(utcDate.getUTCMonth() + 1).padStart(2, "0");
         const d = String(utcDate.getUTCDate()).padStart(2, "0");
         return `${y}-${m}-${d}`;
+      }
+
+      function localTodayIso() {
+        const now = new Date();
+        return toIsoDate(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
       }
 
       function addDaysUtc(utcDate, days) {
@@ -766,7 +845,7 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
         return `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]} ${calWord}`;
       }
 
-      function buildYearWeeks(year, events, lang) {
+      function buildYearWeeks(year, events, lang, todayIso) {
         const yearStartIso = `${year}-01-01`;
         const yearEndIso = `${year}-12-31`;
         const locMonths = LOCALES[lang].months;
@@ -804,8 +883,10 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
           weeks.push({
             weekNum: w,
             code: `W${String(w).padStart(2, "0")}`,
-            rangeLabel: formatWeekRange(monday, sunday, lang),
+            rangeLabel: formatWeekRange(parseIsoDate(matchStart), parseIsoDate(matchEnd), lang),
             monthBadge,
+            isCurrent: todayIso >= yearStartIso && todayIso <= yearEndIso
+              && todayIso >= matchStart && todayIso <= matchEnd,
             events: weekEvents
           });
         }
@@ -823,9 +904,10 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
       }
 
       function render() {
+        lastRenderedDate = localTodayIso();
         const activeList = activeDisciplinesList();
         const filteredEvents = getFilteredEvents();
-        const weeks = buildYearWeeks(state.year, filteredEvents, state.lang);
+        const weeks = buildYearWeeks(state.year, filteredEvents, state.lang, lastRenderedDate);
         const onlyKendo = activeList.length === 1 && activeList[0] === "kendo";
 
         const subtitle = computeSubtitle(state.lang, activeList);
@@ -870,6 +952,7 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
           card.className = "week-card";
           if (week.monthBadge) card.classList.add("month-start");
           if (week.events.length === 0) card.classList.add("is-empty");
+          if (week.isCurrent) card.classList.add("is-current");
 
           const header = document.createElement("header");
           header.className = "week-header";
@@ -892,6 +975,12 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
           range.className = "week-range";
           range.textContent = week.rangeLabel;
           header.append(top, range);
+          if (week.isCurrent) {
+            const label = document.createElement("div");
+            label.className = "current-week-label";
+            label.textContent = LOCALES[state.lang].currentWeek;
+            header.appendChild(label);
+          }
 
           const eventsContainer = document.createElement("div");
           eventsContainer.className = "week-events";
@@ -972,11 +1061,15 @@ _COMBINED_WEB_HTML_TEMPLATE = """<!DOCTYPE html>
         });
       }
 
+      let lastRenderedDate;
       loadPrefs();
       initYearSelect();
       bindEvents();
       render();
-      setInterval(renderToolbarText, 60000);
+      setInterval(() => {
+        if (localTodayIso() !== lastRenderedDate) render();
+        else renderToolbarText();
+      }, 60000);
     })();
   </script>
 </body>

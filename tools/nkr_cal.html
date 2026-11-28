@@ -222,6 +222,16 @@
       border-top: 2px solid var(--month-border);
       padding-top: 5px;
     }
+    .week-card.is-current {
+      border-color: #1d4ed8;
+      box-shadow: inset 0 0 0 1px #1d4ed8;
+      background: #eff6ff;
+    }
+    .current-week-label {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #1d4ed8;
+    }
     .week-header {
       padding-bottom: 4px;
       margin-bottom: 4px;
@@ -300,6 +310,54 @@
       word-break: break-word;
     }
 
+    @media screen and (max-width: 1100px) {
+      .sheet {
+        min-width: 0;
+      }
+      .weeks-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: none;
+        gap: 8px;
+      }
+    }
+    @media screen and (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+      .sheet {
+        min-width: 0;
+        padding: 14px;
+      }
+      .page-header {
+        flex-wrap: wrap;
+      }
+      .weeks-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .week-card {
+        padding: 10px;
+      }
+      .week-card.month-start {
+        padding-top: 9px;
+      }
+      .week-num, .week-range, .current-week-label, .ev-date, .ev-title {
+        font-size: 12px;
+      }
+      .month-badge {
+        font-size: 11px;
+      }
+      .event {
+        padding: 6px;
+      }
+      .sync-status {
+        overflow-wrap: anywhere;
+      }
+    }
+    @media screen and (max-width: 480px) {
+      .weeks-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
     @media print {
       html, body {
         background: #ffffff;
@@ -342,6 +400,20 @@
       }
       .week-card.month-start {
         padding-top: 3.5px;
+      }
+      .week-card.is-current {
+        border-color: var(--border);
+        box-shadow: none;
+        background: var(--paper);
+      }
+      .week-card.is-current.is-empty {
+        background: var(--empty-bg);
+      }
+      .week-card.is-current.month-start {
+        border-top-color: var(--month-border);
+      }
+      .current-week-label {
+        display: none;
       }
       .week-events {
         gap: 2.5px;
@@ -413,7 +485,7 @@
       const EMBEDDED_CATEGORIES = {"iaido": {"label": "Iaido", "color": "#2563eb"}, "jodo": {"label": "Jodo", "color": "#15803d"}, "joint": {"label": "Iaido & Jodo", "color": "#7c3aed"}, "kendo": {"label": "Kendo", "color": "#b91c1c"}, "other": {"label": "Other", "color": "#64748b"}};
       const EMBEDDED_EVENTS = [{"summary": "NK Kendo", "start_date": "2026-11-29", "end_date": "2026-11-29", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=nk-kendo", "location": ""}, {"summary": "TT Kendo", "start_date": "2026-12-12", "end_date": "2026-12-12", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-5", "location": "De Driesprong Zoetermeer, Zoetermeer"}, {"summary": "Kendo Kata Training", "start_date": "2026-12-13", "end_date": "2026-12-13", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=kendo-kata-training-3", "location": ""}, {"summary": "TT Kendo", "start_date": "2026-12-13", "end_date": "2026-12-13", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-6", "location": "De Driesprong Zoetermeer, Zoetermeer"}, {"summary": "CT Jodo", "start_date": "2026-12-20", "end_date": "2026-12-20", "category": "jodo", "disciplines": ["jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=ct-jodo-3", "location": "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"}, {"summary": "CT Iaido", "start_date": "2026-12-20", "end_date": "2026-12-20", "category": "iaido", "disciplines": ["iaido"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=ct-iaido-3", "location": "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"}, {"summary": "CT Kendo + Beginners", "start_date": "2027-01-10", "end_date": "2027-01-10", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=ct-kendo-beginners", "location": "Landstede Sportcentrum Zwolle, Hogeland 10, Zwolle, 8024 AZ"}, {"summary": "TT Kendo", "start_date": "2027-01-16", "end_date": "2027-01-16", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-13", "location": "De Driesprong Zoetermeer, Zoetermeer"}, {"summary": "Team Training Jodo", "start_date": "2027-01-17", "end_date": "2027-01-17", "category": "jodo", "disciplines": ["jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-jodo", "location": "Gymzaal Spaanseweg, Spaanseweg 32, Rotterdam, 3028 HW, Netherlands"}, {"summary": "TT Kendo", "start_date": "2027-01-17", "end_date": "2027-01-17", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-14", "location": "De Driesprong Zoetermeer, Zoetermeer"}, {"summary": "Jodo voorbereiding Ishidocup", "start_date": "2027-01-21", "end_date": "2027-01-21", "category": "jodo", "disciplines": ["jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=jodo-voorbereiding-ishidocup", "location": "Gymzaal Spaanseweg, Spaanseweg 32, Rotterdam, 3028 HW, Netherlands"}, {"summary": "Joint Kids Training", "start_date": "2027-01-23", "end_date": "2027-01-23", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=joint-kids-training-2", "location": ""}, {"summary": "Jodo voorbereiding Ishidocup", "start_date": "2027-01-28", "end_date": "2027-01-28", "category": "jodo", "disciplines": ["jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=jodo-voorbereiding-ishidocup-2", "location": "Gymzaal Spaanseweg, Spaanseweg 32, Rotterdam, 3028 HW, Netherlands"}, {"summary": "Ishido Cup 2027", "start_date": "2027-01-30", "end_date": "2027-01-31", "category": "joint", "disciplines": ["iaido", "jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=ishido-cup-2027", "location": "Helsdingen, Westelijke Parallelweg 1, Vianen, 4133 NH, Netherlands"}, {"summary": "Kendo Kata Training", "start_date": "2027-01-31", "end_date": "2027-01-31", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=kendo-kata-training-4", "location": ""}, {"summary": "TT Kendo", "start_date": "2027-02-06", "end_date": "2027-02-06", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-kendo", "location": "De Driesprong Zoetermeer, Zoetermeer"}, {"summary": "TT Kendo", "start_date": "2027-02-07", "end_date": "2027-02-07", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-kendo-2", "location": ""}, {"summary": "CT Jodo + Shinpan", "start_date": "2027-02-21", "end_date": "2027-02-21", "category": "jodo", "disciplines": ["jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=ct-jodo-shinpan", "location": "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"}, {"summary": "CT Iaido + Shinpan", "start_date": "2027-02-21", "end_date": "2027-02-21", "category": "iaido", "disciplines": ["iaido"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=ct-iaido-shinpan", "location": "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"}, {"summary": "Fourth Sando Takai 2027", "start_date": "2027-02-27", "end_date": "2027-02-27", "category": "joint", "disciplines": ["iaido", "jodo", "kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=fourth-sando-takai-2027", "location": ""}, {"summary": "Sando Takai", "start_date": "2027-02-27", "end_date": "2027-02-27", "category": "joint", "disciplines": ["iaido", "jodo", "kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=sando-takai", "location": ""}, {"summary": "Team Training Iaido", "start_date": "2027-02-28", "end_date": "2027-02-28", "category": "iaido", "disciplines": ["iaido"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido", "location": ""}, {"summary": "TT Kendo", "start_date": "2027-03-06", "end_date": "2027-03-06", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-7", "location": ""}, {"summary": "TT Kendo", "start_date": "2027-03-07", "end_date": "2027-03-07", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-8", "location": ""}, {"summary": "Team Training Jodo", "start_date": "2027-03-14", "end_date": "2027-03-14", "category": "jodo", "disciplines": ["jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-jodo-2", "location": ""}, {"summary": "Iijima Cup onder voorbehoud", "start_date": "2027-03-20", "end_date": "2027-03-21", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=iijima-cup-onder-voorbehoud", "location": ""}, {"summary": "Mudan Toernooi Jodo/Iaido", "start_date": "2027-03-21", "end_date": "2027-03-21", "category": "joint", "disciplines": ["iaido", "jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=mudan-toernooi-jodo-iaido", "location": ""}, {"summary": "Joint Kids Training", "start_date": "2027-03-27", "end_date": "2027-03-27", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=joint-kids-training-3", "location": "TBA"}, {"summary": "Team Training Iaido", "start_date": "2027-04-04", "end_date": "2027-04-04", "category": "iaido", "disciplines": ["iaido"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido-2", "location": ""}, {"summary": "Edo, Odinot & Katsumori Cup", "start_date": "2027-04-11", "end_date": "2027-04-11", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=edo-odinot-katsumori-cup", "location": ""}, {"summary": "CT Kendo + Examens", "start_date": "2027-04-18", "end_date": "2027-04-18", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=ct-kendo-examens-2", "location": "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"}, {"summary": "ALV + CT Jodo, Iaido en Kendo", "start_date": "2027-04-25", "end_date": "2027-04-25", "category": "joint", "disciplines": ["iaido", "jodo", "kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=alv-ct-jodo-iaido-en-kendo", "location": "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"}, {"summary": "TT Kendo", "start_date": "2027-05-01", "end_date": "2027-05-01", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-9", "location": ""}, {"summary": "Team Training Jodo", "start_date": "2027-05-02", "end_date": "2027-05-02", "category": "jodo", "disciplines": ["jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-jodo-3", "location": ""}, {"summary": "TT Kendo", "start_date": "2027-05-02", "end_date": "2027-05-02", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-10", "location": "De Driesprong Zoetermeer, Zoetermeer"}, {"summary": "NK Teams Kendo + Mudan, Shodan", "start_date": "2027-05-16", "end_date": "2027-05-16", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=nk-teams-kendo-mudan-shodan", "location": ""}, {"summary": "NK Jodo/Iaido + examen iikyu", "start_date": "2027-05-23", "end_date": "2027-05-23", "category": "joint", "disciplines": ["iaido", "jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=nk-jodo-iaido-examen-iikyu", "location": "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"}, {"summary": "Team Training Iaido", "start_date": "2027-05-30", "end_date": "2027-05-30", "category": "iaido", "disciplines": ["iaido"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido-3", "location": ""}, {"summary": "TT Kendo", "start_date": "2027-06-05", "end_date": "2027-06-05", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-11", "location": "De Driesprong Zoetermeer, Zoetermeer"}, {"summary": "TT Kendo", "start_date": "2027-06-06", "end_date": "2027-06-06", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-12", "location": "De Driesprong Zoetermeer, Zoetermeer"}, {"summary": "CT Jodo", "start_date": "2027-06-13", "end_date": "2027-06-13", "category": "jodo", "disciplines": ["jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=ct-jodo-4", "location": "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"}, {"summary": "CT Iaido", "start_date": "2027-06-13", "end_date": "2027-06-13", "category": "iaido", "disciplines": ["iaido"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=ct-iaido-4", "location": "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"}, {"summary": "CT Kendo", "start_date": "2027-06-13", "end_date": "2027-06-13", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=ct-kendo", "location": "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"}, {"summary": "Team Training Iaido", "start_date": "2027-06-27", "end_date": "2027-06-27", "category": "iaido", "disciplines": ["iaido"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido-6", "location": ""}, {"summary": "Konotori Cup", "start_date": "2027-07-03", "end_date": "2027-07-03", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=konotori-cup", "location": "Sportcampus Zuiderpark Den Haag, Mr P. Droogleever Fortuynweg 22, Den Haag, 2533 SR, Netherlands"}, {"summary": "Team Training Jodo", "start_date": "2027-07-04", "end_date": "2027-07-04", "category": "jodo", "disciplines": ["jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-jodo-4", "location": ""}, {"summary": "NK Teams Jodo Iaido", "start_date": "2027-07-11", "end_date": "2027-07-11", "category": "joint", "disciplines": ["iaido", "jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=nk-teams-jodo-iaido", "location": "Marcellus Emantslaan Voorburg, Marcellus Emantslaan 2, Voorburg, 2274XL, Netherlands"}, {"summary": "Zomer Seminar Kendo", "start_date": "2027-07-16", "end_date": "2027-07-18", "category": "kendo", "disciplines": ["kendo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=zomer-seminar-kendo", "location": ""}, {"summary": "Team Training Iaido", "start_date": "2027-08-22", "end_date": "2027-08-22", "category": "iaido", "disciplines": ["iaido"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido-7", "location": ""}, {"summary": "Team Training Jodo weekend", "start_date": "2027-09-04", "end_date": "2027-09-05", "category": "jodo", "disciplines": ["jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-jodo-weekend", "location": "Sportcentrum Papendal, Papendallaan 9, Arnhem, 6816 VD, Nederland"}, {"summary": "EJC Jodo 2027", "start_date": "2027-09-09", "end_date": "2027-09-13", "category": "jodo", "disciplines": ["jodo"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=ejc-jodo-2027", "location": "Sportcentrum Papendal, Papendallaan 9, Arnhem, 6816 VD, Nederland"}, {"summary": "Team Training Iaido", "start_date": "2027-09-19", "end_date": "2027-09-19", "category": "iaido", "disciplines": ["iaido"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido-8", "location": ""}, {"summary": "Team Training Iaido", "start_date": "2027-10-03", "end_date": "2027-10-03", "category": "iaido", "disciplines": ["iaido"], "url": "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido-9", "location": ""}];
       const EMBEDDED_YEARS = [2026, 2027];
-      const LAST_SYNCED_AT = "2026-11-28T13:46:02+00:00";
+      const LAST_SYNCED_AT = "2026-11-28T14:53:08+01:00";
 
       const LOCALES = {
         en: {
@@ -421,6 +493,7 @@
           months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
           calendarWord: "Calendar",
           otherLabel: "Other",
+          currentWeek: "This week",
           syncText: (daysAgo, formattedDt) => {
             const unit = daysAgo === 1 ? "day" : "days";
             return `Last synced: ${daysAgo} ${unit} ago (${formattedDt})`;
@@ -431,6 +504,7 @@
           months: ["Jan", "Feb", "Mrt", "Apr", "Mei", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dec"],
           calendarWord: "Kalender",
           otherLabel: "Overig",
+          currentWeek: "Deze week",
           syncText: (daysAgo, formattedDt) => {
             const unit = daysAgo === 1 ? "dag" : "dagen";
             return `Laatst gesynchroniseerd: ${daysAgo} ${unit} geleden (${formattedDt})`;
@@ -493,6 +567,11 @@
         const m = String(utcDate.getUTCMonth() + 1).padStart(2, "0");
         const d = String(utcDate.getUTCDate()).padStart(2, "0");
         return `${y}-${m}-${d}`;
+      }
+
+      function localTodayIso() {
+        const now = new Date();
+        return toIsoDate(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
       }
 
       function addDaysUtc(utcDate, days) {
@@ -629,7 +708,7 @@
         return `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]} ${calWord}`;
       }
 
-      function buildYearWeeks(year, events, lang) {
+      function buildYearWeeks(year, events, lang, todayIso) {
         const yearStartIso = `${year}-01-01`;
         const yearEndIso = `${year}-12-31`;
         const locMonths = LOCALES[lang].months;
@@ -667,8 +746,10 @@
           weeks.push({
             weekNum: w,
             code: `W${String(w).padStart(2, "0")}`,
-            rangeLabel: formatWeekRange(monday, sunday, lang),
+            rangeLabel: formatWeekRange(parseIsoDate(matchStart), parseIsoDate(matchEnd), lang),
             monthBadge,
+            isCurrent: todayIso >= yearStartIso && todayIso <= yearEndIso
+              && todayIso >= matchStart && todayIso <= matchEnd,
             events: weekEvents
           });
         }
@@ -686,9 +767,10 @@
       }
 
       function render() {
+        lastRenderedDate = localTodayIso();
         const activeList = activeDisciplinesList();
         const filteredEvents = getFilteredEvents();
-        const weeks = buildYearWeeks(state.year, filteredEvents, state.lang);
+        const weeks = buildYearWeeks(state.year, filteredEvents, state.lang, lastRenderedDate);
         const onlyKendo = activeList.length === 1 && activeList[0] === "kendo";
 
         const subtitle = computeSubtitle(state.lang, activeList);
@@ -733,6 +815,7 @@
           card.className = "week-card";
           if (week.monthBadge) card.classList.add("month-start");
           if (week.events.length === 0) card.classList.add("is-empty");
+          if (week.isCurrent) card.classList.add("is-current");
 
           const header = document.createElement("header");
           header.className = "week-header";
@@ -755,6 +838,12 @@
           range.className = "week-range";
           range.textContent = week.rangeLabel;
           header.append(top, range);
+          if (week.isCurrent) {
+            const label = document.createElement("div");
+            label.className = "current-week-label";
+            label.textContent = LOCALES[state.lang].currentWeek;
+            header.appendChild(label);
+          }
 
           const eventsContainer = document.createElement("div");
           eventsContainer.className = "week-events";
@@ -835,11 +924,15 @@
         });
       }
 
+      let lastRenderedDate;
       loadPrefs();
       initYearSelect();
       bindEvents();
       render();
-      setInterval(renderToolbarText, 60000);
+      setInterval(() => {
+        if (localTodayIso() !== lastRenderedDate) render();
+        else renderToolbarText();
+      }, 60000);
     })();
   </script>
 </body>

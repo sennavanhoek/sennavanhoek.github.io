@@ -1,5 +1,7 @@
 import contextlib
 import io
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -79,6 +81,41 @@ class CalendarSyncTests(unittest.TestCase):
                     )
             self.assertFalse(success)
             self.assertEqual(cache.read_text(encoding="utf-8"), original)
+
+
+class CalendarRenderingTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node.js is needed to test calendar JavaScript")
+    def test_current_week_and_year_boundaries(self):
+        template = calendar._COMBINED_WEB_HTML_TEMPLATE
+        locales = template.split("      const LOCALES = ", 1)[1].split(
+            "\n\n      const nowYear", 1
+        )[0]
+        date_helpers = template.split("      function parseIsoDate", 1)[1].split(
+            "      function formatEventDateRange", 1
+        )[0]
+        build_weeks = template.split("      function buildYearWeeks", 1)[1].split(
+            "      function renderToolbarText", 1
+        )[0]
+        script = f"""
+        const assert = require("node:assert/strict");
+        const LOCALES = {locales}
+        function parseIsoDate{date_helpers}
+        function buildYearWeeks{build_weeks}
+        for (const [year, today, expected, range] of [
+          [2026, "2026-11-28", "W48", "23–29 Nov"],
+          [2026, "2026-12-31", "W52", "21–31 Dec"],
+          [2027, "2027-01-01", "W01", "1–10 Jan"],
+          [2026, "2027-01-01", null, null],
+        ]) {{
+          const current = buildYearWeeks(year, [], "en", today).filter(w => w.isCurrent);
+          assert.equal(current.length, expected ? 1 : 0);
+          if (expected) {{
+            assert.equal(current[0].code, expected);
+            assert.equal(current[0].rangeLabel, range);
+          }}
+        }}
+        """
+        subprocess.run(["node", "-e", script], check=True, capture_output=True, text=True)
 
 
 if __name__ == "__main__":
