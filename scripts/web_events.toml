@@ -1,0 +1,535 @@
+# Calendar Events Store (auto-merged by ics_to_toml.py)
+# Past and manually added events are preserved across re-runs.
+
+# Category definitions and minimalist ink accent palette
+[categories.iaido]
+label = "Iaido"
+color = "#2563eb"
+
+[categories.jodo]
+label = "Jodo"
+color = "#15803d"
+
+[categories.joint]
+label = "Iaido & Jodo"
+color = "#7c3aed"
+
+[categories.kendo]
+label = "Kendo"
+color = "#b91c1c"
+
+[categories.other]
+label = "Other"
+color = "#64748b"
+
+[[events]]
+uid = "17635-1795946400-1795968000@nkr.nl"
+summary = "NK Kendo"
+start_date = "2026-11-29"
+end_date = "2026-11-29"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=nk-kendo"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17425-1797071400-1797080400@nkr.nl"
+summary = "TT Kendo"
+start_date = "2026-12-12"
+end_date = "2026-12-12"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-5"
+location = "De Driesprong Zoetermeer, Zoetermeer"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17534-1797157800-1797172200@nkr.nl"
+summary = "Kendo Kata Training"
+start_date = "2026-12-13"
+end_date = "2026-12-13"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=kendo-kata-training-3"
+source = "nkr_iaido.ics, nkr_jodo.ics, nkr_kendo.ics"
+
+[[events]]
+uid = "17427-1797157800-1797166800@nkr.nl"
+summary = "TT Kendo"
+start_date = "2026-12-13"
+end_date = "2026-12-13"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-6"
+location = "De Driesprong Zoetermeer, Zoetermeer"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17429-1797760800-1797771600@nkr.nl"
+summary = "CT Jodo"
+start_date = "2026-12-20"
+end_date = "2026-12-20"
+category = "jodo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=ct-jodo-3"
+location = "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"
+source = "nkr_jodo.ics"
+
+[[events]]
+uid = "17431-1797775200-1797786000@nkr.nl"
+summary = "CT Iaido"
+start_date = "2026-12-20"
+end_date = "2026-12-20"
+category = "iaido"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=ct-iaido-3"
+location = "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"
+source = "nkr_iaido.ics"
+
+[[events]]
+uid = "17433-1799578800-1799589600@nkr.nl"
+summary = "CT Kendo + Beginners"
+start_date = "2027-01-10"
+end_date = "2027-01-10"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=ct-kendo-beginners"
+location = "Landstede Sportcentrum Zwolle, Hogeland 10, Zwolle, 8024 AZ"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17621-1800095400-1800104400@nkr.nl"
+summary = "TT Kendo"
+start_date = "2027-01-16"
+end_date = "2027-01-16"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-13"
+location = "De Driesprong Zoetermeer, Zoetermeer"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17571-1800180000-1800194400@nkr.nl"
+summary = "Team Training Jodo"
+start_date = "2027-01-17"
+end_date = "2027-01-17"
+category = "jodo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-jodo"
+location = "Gymzaal Spaanseweg, Spaanseweg 32, Rotterdam, 3028 HW, Netherlands"
+source = "nkr_jodo.ics"
+
+[[events]]
+uid = "17623-1800181800-1800190800@nkr.nl"
+summary = "TT Kendo"
+start_date = "2027-01-17"
+end_date = "2027-01-17"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-14"
+location = "De Driesprong Zoetermeer, Zoetermeer"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17599-1800561600-1800568800@nkr.nl"
+summary = "Jodo voorbereiding Ishidocup"
+start_date = "2027-01-21"
+end_date = "2027-01-21"
+category = "jodo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=jodo-voorbereiding-ishidocup"
+location = "Gymzaal Spaanseweg, Spaanseweg 32, Rotterdam, 3028 HW, Netherlands"
+source = "nkr_jodo.ics"
+
+[[events]]
+uid = "17435-1800698400-1800712800@nkr.nl"
+summary = "Joint Kids Training"
+start_date = "2027-01-23"
+end_date = "2027-01-23"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=joint-kids-training-2"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17601-1801166400-1801173600@nkr.nl"
+summary = "Jodo voorbereiding Ishidocup"
+start_date = "2027-01-28"
+end_date = "2027-01-28"
+category = "jodo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=jodo-voorbereiding-ishidocup-2"
+location = "Gymzaal Spaanseweg, Spaanseweg 32, Rotterdam, 3028 HW, Netherlands"
+source = "nkr_jodo.ics"
+
+[[events]]
+uid = "17352-1801267200-1801439999@nkr.nl"
+summary = "Ishido Cup 2027"
+start_date = "2027-01-30"
+end_date = "2027-01-31"
+category = "joint"
+disciplines = ["iaido", "jodo"]
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=ishido-cup-2027"
+location = "Helsdingen, Westelijke Parallelweg 1, Vianen, 4133 NH, Netherlands"
+source = "nkr_iaido.ics, nkr_jodo.ics"
+
+[[events]]
+uid = "17536-1801391400-1801405800@nkr.nl"
+summary = "Kendo Kata Training"
+start_date = "2027-01-31"
+end_date = "2027-01-31"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=kendo-kata-training-4"
+source = "nkr_iaido.ics, nkr_jodo.ics, nkr_kendo.ics"
+
+[[events]]
+uid = "17442-1801909800-1801918800@nkr.nl"
+summary = "TT Kendo"
+start_date = "2027-02-06"
+end_date = "2027-02-06"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-kendo"
+location = "De Driesprong Zoetermeer, Zoetermeer"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17444-1801996200-1802005200@nkr.nl"
+summary = "TT Kendo"
+start_date = "2027-02-07"
+end_date = "2027-02-07"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-kendo-2"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17448-1803204000-1803214800@nkr.nl"
+summary = "CT Jodo + Shinpan"
+start_date = "2027-02-21"
+end_date = "2027-02-21"
+category = "jodo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=ct-jodo-shinpan"
+location = "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"
+source = "nkr_jodo.ics"
+
+[[events]]
+uid = "17450-1803218400-1803229200@nkr.nl"
+summary = "CT Iaido + Shinpan"
+start_date = "2027-02-21"
+end_date = "2027-02-21"
+category = "iaido"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=ct-iaido-shinpan"
+location = "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"
+source = "nkr_iaido.ics"
+
+[[events]]
+uid = "17045-1803726000-1803744000@nkr.nl"
+summary = "Fourth Sando Takai 2027"
+start_date = "2027-02-27"
+end_date = "2027-02-27"
+category = "joint"
+disciplines = ["iaido", "jodo", "kendo"]
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=fourth-sando-takai-2027"
+source = "nkr_iaido.ics, nkr_jodo.ics, nkr_kendo.ics"
+
+[[events]]
+uid = "17543-1803726000-1803744000@nkr.nl"
+summary = "Sando Takai"
+start_date = "2027-02-27"
+end_date = "2027-02-27"
+category = "joint"
+disciplines = ["iaido", "jodo", "kendo"]
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=sando-takai"
+source = "nkr_iaido.ics, nkr_jodo.ics, nkr_kendo.ics"
+
+[[events]]
+uid = "17573-1803808800-1803823200@nkr.nl"
+summary = "Team Training Iaido"
+start_date = "2027-02-28"
+end_date = "2027-02-28"
+category = "iaido"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido"
+source = "nkr_iaido.ics"
+
+[[events]]
+uid = "17452-1804329000-1804338000@nkr.nl"
+summary = "TT Kendo"
+start_date = "2027-03-06"
+end_date = "2027-03-06"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-7"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17454-1804415400-1804424400@nkr.nl"
+summary = "TT Kendo"
+start_date = "2027-03-07"
+end_date = "2027-03-07"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-8"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17575-1805018400-1805032800@nkr.nl"
+summary = "Team Training Jodo"
+start_date = "2027-03-14"
+end_date = "2027-03-14"
+category = "jodo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-jodo-2"
+source = "nkr_jodo.ics"
+
+[[events]]
+uid = "17456-1805529600-1805648400@nkr.nl"
+summary = "Iijima Cup onder voorbehoud"
+start_date = "2027-03-20"
+end_date = "2027-03-21"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=iijima-cup-onder-voorbehoud"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17464-1805616000-1805648400@nkr.nl"
+summary = "Mudan Toernooi Jodo/Iaido"
+start_date = "2027-03-21"
+end_date = "2027-03-21"
+category = "joint"
+disciplines = ["iaido", "jodo"]
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=mudan-toernooi-jodo-iaido"
+source = "nkr_iaido.ics, nkr_jodo.ics"
+
+[[events]]
+uid = "17460-1806143400-1806156000@nkr.nl"
+summary = "Joint Kids Training"
+start_date = "2027-03-27"
+end_date = "2027-03-27"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=joint-kids-training-3"
+location = "TBA"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17577-1806832800-1806847200@nkr.nl"
+summary = "Team Training Iaido"
+start_date = "2027-04-04"
+end_date = "2027-04-04"
+category = "iaido"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido-2"
+source = "nkr_iaido.ics"
+
+[[events]]
+uid = "17462-1807437600-1807462800@nkr.nl"
+summary = "Edo, Odinot & Katsumori Cup"
+start_date = "2027-04-11"
+end_date = "2027-04-11"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=edo-odinot-katsumori-cup"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17466-1808046000-1808064000@nkr.nl"
+summary = "CT Kendo + Examens"
+start_date = "2027-04-18"
+end_date = "2027-04-18"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=ct-kendo-examens-2"
+location = "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17470-1808647200-1808658000@nkr.nl"
+summary = "ALV + CT Jodo, Iaido en Kendo"
+start_date = "2027-04-25"
+end_date = "2027-04-25"
+category = "joint"
+disciplines = ["iaido", "jodo", "kendo"]
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=alv-ct-jodo-iaido-en-kendo"
+location = "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"
+source = "nkr_iaido.ics, nkr_jodo.ics, nkr_kendo.ics"
+
+[[events]]
+uid = "17472-1809167400-1809176400@nkr.nl"
+summary = "TT Kendo"
+start_date = "2027-05-01"
+end_date = "2027-05-01"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-9"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17579-1809252000-1809266400@nkr.nl"
+summary = "Team Training Jodo"
+start_date = "2027-05-02"
+end_date = "2027-05-02"
+category = "jodo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-jodo-3"
+source = "nkr_jodo.ics"
+
+[[events]]
+uid = "17474-1809253800-1809262800@nkr.nl"
+summary = "TT Kendo"
+start_date = "2027-05-02"
+end_date = "2027-05-02"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-10"
+location = "De Driesprong Zoetermeer, Zoetermeer"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17476-1810461600-1810483200@nkr.nl"
+summary = "NK Teams Kendo + Mudan, Shodan"
+start_date = "2027-05-16"
+end_date = "2027-05-16"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=nk-teams-kendo-mudan-shodan"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17478-1811066400-1811091600@nkr.nl"
+summary = "NK Jodo/Iaido + examen iikyu"
+start_date = "2027-05-23"
+end_date = "2027-05-23"
+category = "joint"
+disciplines = ["iaido", "jodo"]
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=nk-jodo-iaido-examen-iikyu"
+location = "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"
+source = "nkr_iaido.ics, nkr_jodo.ics"
+
+[[events]]
+uid = "17581-1811671200-1811685600@nkr.nl"
+summary = "Team Training Iaido"
+start_date = "2027-05-30"
+end_date = "2027-05-30"
+category = "iaido"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido-3"
+source = "nkr_iaido.ics"
+
+[[events]]
+uid = "17480-1812191400-1812200400@nkr.nl"
+summary = "TT Kendo"
+start_date = "2027-06-05"
+end_date = "2027-06-05"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-11"
+location = "De Driesprong Zoetermeer, Zoetermeer"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17482-1812277800-1812286800@nkr.nl"
+summary = "TT Kendo"
+start_date = "2027-06-06"
+end_date = "2027-06-06"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=tt-kendo-12"
+location = "De Driesprong Zoetermeer, Zoetermeer"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17486-1812880800-1812891600@nkr.nl"
+summary = "CT Jodo"
+start_date = "2027-06-13"
+end_date = "2027-06-13"
+category = "jodo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=ct-jodo-4"
+location = "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"
+source = "nkr_jodo.ics"
+
+[[events]]
+uid = "17488-1812873600-1812906000@nkr.nl"
+summary = "CT Iaido"
+start_date = "2027-06-13"
+end_date = "2027-06-13"
+category = "iaido"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=ct-iaido-4"
+location = "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"
+source = "nkr_iaido.ics"
+
+[[events]]
+uid = "17484-1812884400-1812898800@nkr.nl"
+summary = "CT Kendo"
+start_date = "2027-06-13"
+end_date = "2027-06-13"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=ct-kendo"
+location = "Diemen, Prins Bernardlaan 2, Diemen, 1111 ET, Netherlands"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17583-1814090400-1814104800@nkr.nl"
+summary = "Team Training Iaido"
+start_date = "2027-06-27"
+end_date = "2027-06-27"
+category = "iaido"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido-6"
+source = "nkr_iaido.ics"
+
+[[events]]
+uid = "17490-1814601600-1814634000@nkr.nl"
+summary = "Konotori Cup"
+start_date = "2027-07-03"
+end_date = "2027-07-03"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=konotori-cup"
+location = "Sportcampus Zuiderpark Den Haag, Mr P. Droogleever Fortuynweg 22, Den Haag, 2533 SR, Netherlands"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17585-1814695200-1814709600@nkr.nl"
+summary = "Team Training Jodo"
+start_date = "2027-07-04"
+end_date = "2027-07-04"
+category = "jodo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-jodo-4"
+source = "nkr_jodo.ics"
+
+[[events]]
+uid = "17492-1815300000-1815325200@nkr.nl"
+summary = "NK Teams Jodo Iaido"
+start_date = "2027-07-11"
+end_date = "2027-07-11"
+category = "joint"
+disciplines = ["iaido", "jodo"]
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=nk-teams-jodo-iaido"
+location = "Marcellus Emantslaan Voorburg, Marcellus Emantslaan 2, Voorburg, 2274XL, Netherlands"
+source = "nkr_iaido.ics, nkr_jodo.ics"
+
+[[events]]
+uid = "17494-1815724800-1815930000@nkr.nl"
+summary = "Zomer Seminar Kendo"
+start_date = "2027-07-16"
+end_date = "2027-07-18"
+category = "kendo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=zomer-seminar-kendo"
+source = "nkr_kendo.ics"
+
+[[events]]
+uid = "17587-1818928800-1818943200@nkr.nl"
+summary = "Team Training Iaido"
+start_date = "2027-08-22"
+end_date = "2027-08-22"
+category = "iaido"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido-7"
+source = "nkr_iaido.ics"
+
+[[events]]
+uid = "17589-1820052000-1820160000@nkr.nl"
+summary = "Team Training Jodo weekend"
+start_date = "2027-09-04"
+end_date = "2027-09-05"
+category = "jodo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-jodo-weekend"
+location = "Sportcentrum Papendal, Papendallaan 9, Arnhem, 6816 VD, Nederland"
+source = "nkr_jodo.ics"
+
+[[events]]
+uid = "17591-1820448000-1820879999@nkr.nl"
+summary = "EJC Jodo 2027"
+start_date = "2027-09-09"
+end_date = "2027-09-13"
+category = "jodo"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=ejc-jodo-2027"
+location = "Sportcentrum Papendal, Papendallaan 9, Arnhem, 6816 VD, Nederland"
+source = "nkr_iaido.ics, nkr_jodo.ics, nkr_kendo.ics"
+
+[[events]]
+uid = "17593-1821348000-1821362400@nkr.nl"
+summary = "Team Training Iaido"
+start_date = "2027-09-19"
+end_date = "2027-09-19"
+category = "iaido"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido-8"
+source = "nkr_iaido.ics"
+
+[[events]]
+uid = "17595-1822557600-1822572000@nkr.nl"
+summary = "Team Training Iaido"
+start_date = "2027-10-03"
+end_date = "2027-10-03"
+category = "iaido"
+url = "https://nkr.nl/nkr350/wsp/?tribe_events=team-training-iaido-9"
+source = "nkr_iaido.ics"

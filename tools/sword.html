@@ -710,7 +710,7 @@
   function checkEnvironmentCapabilities() {
     const notices = [];
     if (!window.isSecureContext) {
-      notices.push('Web Bluetooth & Web Serial require HTTPS or localhost. On Linux, run tools/sync_host.py and open http://127.0.0.1:8000.');
+      notices.push('Web Bluetooth & Web Serial require HTTPS or localhost. On Linux, run toolss/sync_host.py and open http://127.0.0.1:8000.');
     } else {
       if (!navigator.bluetooth) {
         notices.push('Web Bluetooth is unavailable in this browser (supported in Android Chrome; use Bridge or USB on Linux).');

@@ -30,7 +30,7 @@ theme: minima
 
 defaults:
   - scope:
-      path: "tool"
+      path: "tools"
     values:
       sitemap: false
       noindex: true
